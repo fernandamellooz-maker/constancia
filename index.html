@@ -70,7 +70,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .stat{flex:1;background:var(--bg);border-radius:12px;padding:10px}
 .stat .v{font-size:20px;font-weight:700}
 .stat .l{font-size:12px;color:var(--muted)}
-.block{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--bg);margin:6px 0}
+.pblock{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--bg);margin:6px 0}
 .ev{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--warn-soft);margin:6px 0;font-size:14px}
 .adj{font-size:12px;color:var(--muted);margin-top:2px}
 /* nav */
@@ -124,6 +124,8 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .sub summary{list-style:none;padding:12px;display:flex;align-items:center;gap:8px;cursor:pointer}
 .sub summary::-webkit-details-marker{display:none}
 .sub .body{padding:0 12px 12px}
+.tenbtn{width:100%;border:0;border-radius:var(--radius);padding:18px;margin:12px 0;background:linear-gradient(135deg,#6d5df0,#4a3bc4);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(74,59,196,.25)}
+.tenbtn .big{color:#fff}.tenbtn .small{opacity:.9}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
 a{color:var(--pri)}
 </style>
@@ -176,6 +178,7 @@ function seed() {
     settings: {
       dayStart: '08:00', dayEnd: '22:00', blockMin: 50, reminderTime: '19:00',
       // índice = dia da semana (0 = domingo … 6 = sábado), em minutos
+      breakMin: 10, longBreakMin: 20, sound: true,
       defaultGoals: [60, 120, 120, 120, 120, 120, 0],
       periods: [{ id: uid(), name: 'Férias de dezembro', from: '2026-12-09', to: '2026-12-22', goals: [300, 300, 300, 300, 300, 300, 0] }],
     },
@@ -184,6 +187,10 @@ function seed() {
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
 let memo = {};
+if (S.settings.breakMin == null) S.settings.breakMin = 10;
+if (S.settings.longBreakMin == null) S.settings.longBreakMin = 20;
+if (S.settings.sound == null) S.settings.sound = true;
+if (S.brk === undefined) S.brk = null;
 function save() { memo = {}; localStorage.setItem(KEY, JSON.stringify(S)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -472,6 +479,12 @@ function interpret(text) {
     return { text: `Não achei “${m[1]}” nos seus assuntos. Quer que eu adicione e já marque como estudado?`, acts: [{ label: 'Adicionar e marcar', cmd: `#addcheck ${text.slice(text.length - m[1].length)}` }] };
   }
 
+  // só 10 minutos
+  if (/^(so\s+)?(uns\s+)?10\s*min(utos?)?$|^so\s+10\b|^desafio/.test(n)) {
+    const k = tenPick(); if (!k) return { text: 'Adicione um assunto primeiro. Ex.: “quero estudar Epidemiologia”.' };
+    timerStart(k.s.id, k.t ? k.t.id : null, { ten: true });
+    return { text: `⚡ Valendo! 10 minutos de ${sName(k.s)}${k.t ? ' — ' + k.t.name : ''}. Só isso. Quando acabar, eu toco o alarme e você decide se continua.`, acts: [{ label: 'Ver cronômetro', cmd: '#tab hoje' }] };
+  }
   // cronômetro
   if (/^(pausar|pausa|pause)\b/.test(n)) { if (!S.timer) return { text: 'Não tem cronômetro rodando agora.' }; timerPause(); return { text: '⏸️ Pausado.' }; }
   if (/^(retomar|continuar|voltar)\b/.test(n)) { if (!S.timer) return { text: 'Não tem cronômetro pausado.' }; timerResume(); return { text: '▶️ Retomado.' }; }
@@ -606,9 +619,13 @@ function weekSummary() {
 }
 
 /* ---------- cronômetro ---------- */
-function timerStart(sid, tid) {
+function timerStart(sid, tid, opts) {
+  opts = opts || {};
   if (S.timer) timerStop();
-  S.timer = { subjectId: sid, topicId: tid || null, startedAt: Date.now(), acc: 0, first: Date.now() }; save();
+  S.brk = null;
+  S.timer = { subjectId: sid, topicId: tid || null, startedAt: Date.now(), acc: 0, first: Date.now(),
+    ten: !!opts.ten, blockLen: (opts.ten ? 10 : S.settings.blockMin) * 60000, blockStart: 0, blockN: 1, alerted: false };
+  save(); unlockAudio(); wake(true);
 }
 const timerElapsed = () => S.timer ? S.timer.acc + (S.timer.startedAt ? Date.now() - S.timer.startedAt : 0) : 0;
 function timerPause() { if (S.timer && S.timer.startedAt) { S.timer.acc += Date.now() - S.timer.startedAt; S.timer.startedAt = null; save(); } }
@@ -616,7 +633,7 @@ function timerResume() { if (S.timer && !S.timer.startedAt) { S.timer.startedAt 
 function timerStop() {
   if (!S.timer) return 0;
   const min = Math.round(timerElapsed() / 60000), t = S.timer;
-  S.timer = null;
+  S.timer = null; S.brk = null; wake(false);
   if (min >= 1) S.sessions.push({ id: uid(), subjectId: t.subjectId, topicId: t.topicId, date: ds(new Date(t.first)), minutes: min, at: Date.now() });
   save();
   return min >= 1 ? min : 0;
@@ -647,13 +664,23 @@ function render() {
 function hello() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
 
 function timerCard() {
+  if (S.brk) {
+    const s = S.timer && subj(S.timer.subjectId);
+    return `<div class="card" style="text-align:center"><h2>☕ Pausa${S.brk.len >= 20 ? ' longa' : ''}</h2>
+      <div class="timer" id="bdisp">${fmtMS(S.brk.endsAt - Date.now())}</div>
+      <div class="muted small">Levante, beba água, alongue. Quando a pausa acabar, eu toco o alarme.${s ? `<br>Próximo bloco: ${esc(sName(s))}` : ''}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sec grow" onclick="nextBlock()">Pular pausa</button><button class="btn grow" onclick="stopFlow()">Encerrar</button></div></div>`;
+  }
   if (S.timer) {
     const s = subj(S.timer.subjectId), t = topic(S.timer.topicId);
     return `<div class="card"><div class="row between"><h2 style="margin:0">⏱️ Estudando agora</h2><span class="pill ${s && s.cat === 'extra' ? 'ext' : 'fac'}">${esc(sName(s))}</span></div>
       ${t ? `<div class="muted small" style="margin-top:4px">${esc(t.name)}</div>` : ''}
       <div class="timer" id="tdisp">${fmtClock(timerElapsed())}</div>
+      <div class="small muted" style="text-align:center;margin-bottom:6px">${S.timer.ten ? '⚡ Desafio dos 10 minutos' : `Bloco ${S.timer.blockN}`} · <span id="tblk">${blockLabel()}</span></div>
+      <div class="bar" style="margin-bottom:10px"><span id="tbar" style="width:${Math.min(100, blockElapsed() / S.timer.blockLen * 100)}%"></span></div>
       <div class="row">${S.timer.startedAt ? `<button class="btn sec grow" onclick="timerPause();render()">Pausar</button>` : `<button class="btn sec grow" onclick="timerResume();render()">Retomar</button>`}
-      <button class="btn grow" onclick="stopFlow()">Finalizar</button></div></div>`;
+      <button class="btn grow" onclick="stopFlow()">Finalizar</button></div>
+      <div class="tiny muted" style="text-align:center;margin-top:8px">🔔 A tela fica ligada para o alarme tocar no fim do bloco.</div></div>`;
   }
   const act = S.subjects.filter(s => s.active !== false);
   return `<div class="card"><h2>⏱️ Iniciar estudo</h2>
@@ -685,18 +712,19 @@ function vHoje() {
       <div class="bar" style="margin-top:10px"><span style="width:${pct}%;${pct >= 80 ? 'background:var(--ok)' : ''}"></span></div>
       ${p.notes.map(x => `<div class="adj">${esc(x)}</div>`).join('')}
       <div class="tiny muted" style="margin-top:6px">A sequência conta dias em que você fez pelo menos 80% da meta. Dias livres não quebram.</div></div>
+    ${!S.timer && !S.brk ? tenButton() : ''}
     ${timerCard()}
     ${k ? `<div class="card row between"><div><h3 style="margin:0">🃏 ${k} flashcard${k > 1 ? 's' : ''} para revisar</h3><div class="muted small">Leva poucos minutos e fixa muito.</div></div><button class="btn" onclick="openReview()">Revisar</button></div>` : ''}
     <div class="card"><h2>📋 Plano de hoje</h2>
       ${p.evs.map(e => `<div class="ev">📌 <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('')}
-      ${bl.length ? bl.map(b => `<div class="block"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span><div class="grow"><b>${esc(sName(b.s))}</b> <span class="muted small">· ${fmtMin(b.min)}</span>${b.next ? `<div class="small muted">Próximo: ${esc(b.next.name)}</div>` : `<div class="small muted">Sem tópicos pendentes — adicione pelo chat</div>`}</div>
+      ${bl.length ? bl.map(b => `<div class="pblock"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span><div class="grow"><b>${esc(sName(b.s))}</b> <span class="muted small">· ${fmtMin(b.min)}</span>${b.next ? `<div class="small muted">Próximo: ${esc(b.next.name)}</div>` : `<div class="small muted">Sem tópicos pendentes — adicione pelo chat</div>`}</div>
         <button class="btn sm sec" onclick="timerStart('${b.s.id}',${b.next ? `'${b.next.id}'` : 'null'});render()">▶</button></div>`).join('') : `<div class="empty">${p.target === 0 ? 'Hoje é dia livre. Descansar também faz parte 💜' : 'Adicione assuntos pelo chat para montar o plano.'}</div>`}
     </div>`;
 }
 
 function vChat() {
   if (!S.chat.length) addMsg('bot', `Oi! Eu sou o chat do Constância 💜\nMe diga o que você quer estudar ou quais compromissos tem, que eu organizo o cronograma.\n\n${helpText()}`);
-  const chips = ['o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
+  const chips = ['só 10 minutos', 'o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
   return `<div class="chat" id="chat">${S.chat.map((m, i) => `<div class="msg ${m.who}">${esc(m.text)}${m.acts ? `<div class="acts">${m.acts.map(a => `<button class="btn sm ${m.who === 'me' ? '' : 'sec'}" onclick="handle(${esc(JSON.stringify(a.cmd))})">${esc(a.label)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
   <div class="composer"><div class="inner"><div class="chips">${chips.map(c => `<button onclick="chip(${esc(JSON.stringify(c))})">${esc(c.trim())}</button>`).join('')}</div>
   <form class="row" onsubmit="event.preventDefault();const i=document.getElementById('cmp');const v=i.value;i.value='';handle(v);setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)">
@@ -1011,12 +1039,15 @@ function vAjustes() {
   <div class="card"><h3>Seu dia</h3><div class="small muted">Usado para calcular quanto tempo livre sobra quando há compromissos.</div>
     <div class="row"><div class="grow"><label class="f">Começa</label><input type="time" value="${st.dayStart}" onchange="S.settings.dayStart=this.value;save()"></div><div class="grow"><label class="f">Termina</label><input type="time" value="${st.dayEnd}" onchange="S.settings.dayEnd=this.value;save()"></div></div>
     <label class="f">Duração de cada bloco de estudo (min)</label><input type="number" min="15" step="5" value="${st.blockMin}" onchange="S.settings.blockMin=Math.max(15,+this.value||50);save()">
+    <label class="f">Pausa curta entre blocos (min)</label><input type="number" min="1" step="1" value="${st.breakMin}" onchange="S.settings.breakMin=Math.max(1,+this.value||10);save()">
+    <label class="f">Pausa longa, a cada 4 blocos (min)</label><input type="number" min="1" step="1" value="${st.longBreakMin}" onchange="S.settings.longBreakMin=Math.max(1,+this.value||20);save()">
+    <div class="row between" style="margin-top:10px"><label class="row small"><input type="checkbox" ${st.sound !== false ? 'checked' : ''} style="width:auto" onchange="S.settings.sound=this.checked;save()"> Som no fim do bloco e da pausa</label><button class="btn sm sec" onclick="unlockAudio();alarm(true)">Testar som</button></div>
     <label class="f">Horário do lembrete de revisão</label><input type="time" value="${st.reminderTime}" onchange="S.settings.reminderTime=this.value;save()"></div>
   <div class="card"><h3>💾 Backup</h3><div class="small muted">Seus dados ficam só neste celular. Faça um backup de vez em quando (salve em Arquivos / iCloud Drive). Ele também serve para passar tudo para outro aparelho.</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.0 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.1 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
@@ -1037,8 +1068,103 @@ function confirmSheet(msg, ok, fn, cancel) {
 }
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
 
-setInterval(() => { const e = document.getElementById('tdisp'); if (e && S.timer) e.textContent = fmtClock(timerElapsed()); }, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { memo = {}; if (!document.getElementById('layer').innerHTML && tab !== 'chat') render(); } });
+/* ---------- pomodoro: som, tela ligada, blocos e pausas ---------- */
+let actx = null, wl = null;
+const fmtMS = ms => { const x = Math.max(0, Math.ceil(ms / 1000)); return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
+function unlockAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // toca mesmo no modo silencioso do iPhone
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.01);
+  } catch (e) {}
+}
+function alarm(force) {
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); // funciona no Android; o iPhone não permite
+  if (S.settings.sound === false && !force) return;
+  try {
+    unlockAudio(); const t0 = actx.currentTime + 0.05;
+    [0, 0.3, 0.6, 1.3, 1.6, 1.9].forEach((d, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = i % 3 === 2 ? 1046.5 : 880;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.5, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.26);
+      o.connect(g).connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + 0.28);
+    });
+  } catch (e) {}
+}
+async function wake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
+    if (!on && wl) { const w = wl; wl = null; await w.release(); }
+  } catch (e) {}
+}
+const blockElapsed = () => S.timer ? timerElapsed() - (S.timer.blockStart || 0) : 0;
+const blockLabel = () => { if (!S.timer) return ''; const L = S.timer.blockLen, b = blockElapsed(); return b < L ? `faltam ${fmtMS(L - b)}` : 'bloco concluído ✓'; };
+const breakLen = () => ((S.timer && S.timer.blockN % 4 === 0) ? S.settings.longBreakMin : S.settings.breakMin) || 10;
+function tenPick() {
+  const d = today(), p = dayPlan(d);
+  const done = new Set(S.sessions.filter(x => x.date === d).map(x => x.subjectId));
+  const bl = dayBlocks(d, Math.max(p.target, S.settings.blockMin * 3));
+  const b = bl.find(x => !done.has(x.s.id)) || bl[0];
+  if (b) return { s: b.s, t: b.next };
+  const s = S.subjects.find(x => x.active !== false);
+  return s ? { s, t: pendingTopics(s.id)[0] } : null;
+}
+function tenButton() {
+  const k = tenPick(); if (!k) return '';
+  return `<button class="tenbtn" onclick="startTen()"><div class="big">⚡ Só 10 minutos</div>
+    <div class="small">Sem pressão. Começa agora com ${esc(sName(k.s))}${k.t ? ' — ' + esc(k.t.name) : ''}. Depois você decide se continua.</div></button>`;
+}
+function startTen() { const k = tenPick(); if (!k) return toast('Adicione um assunto primeiro'); timerStart(k.s.id, k.t ? k.t.id : null, { ten: true }); render(); }
+function tenContinue() { const t = S.timer; if (!t) return closeSheet(); t.ten = false; t.blockLen = S.settings.blockMin * 60000; t.alerted = false; save(); closeSheet(); render(); }
+function startBreak() { const L = breakLen(); timerPause(); S.brk = { endsAt: Date.now() + L * 60000, len: L, alerted: false }; save(); unlockAudio(); wake(true); closeSheet(); render(); }
+function nextBlock() {
+  const t = S.timer; S.brk = null;
+  if (!t) { save(); closeSheet(); render(); return; }
+  t.blockStart = timerElapsed(); t.blockN++; t.ten = false; t.blockLen = S.settings.blockMin * 60000; t.alerted = false;
+  timerResume(); save(); unlockAudio(); wake(true); closeSheet(); render();
+}
+function blockEndSheet() {
+  const t = S.timer; if (!t) return;
+  if (t.ten) {
+    sheet(`<div style="text-align:center"><div style="font-size:48px">🎉</div><h2>Você fez 10 minutos!</h2>
+      <p class="muted">O mais difícil era começar, e você começou. Quer continuar até completar um bloco de ${S.settings.blockMin} minutos?</p></div>
+      <button class="btn block" onclick="tenContinue()">Continuar estudando</button>
+      <button class="btn sec block" style="margin-top:8px" onclick="closeSheet();stopFlow()">Parar por aqui (os 10 min contam!)</button>`);
+    return;
+  }
+  const L = breakLen();
+  sheet(`<div style="text-align:center"><div style="font-size:48px">⏰</div><h2>Bloco ${t.blockN} concluído!</h2>
+    <p class="muted">Pausa sugerida: <b>${L} minutos</b>${t.blockN % 4 === 0 ? ' (pausa longa: você já fez 4 blocos 👏)' : ''}.<br>Levante, beba água, alongue. Se der, longe do celular 😉</p></div>
+    <button class="btn block" onclick="startBreak()">Iniciar pausa de ${L} min</button>
+    <button class="btn sec block" style="margin-top:8px" onclick="nextBlock()">Pular a pausa e continuar</button>
+    <button class="btn ghost block" style="margin-top:4px" onclick="closeSheet();stopFlow()">Encerrar o estudo</button>`);
+}
+function breakEndSheet() {
+  const s = S.timer && subj(S.timer.subjectId);
+  sheet(`<div style="text-align:center"><div style="font-size:48px">🔔</div><h2>A pausa acabou!</h2>
+    <p class="muted">${s ? `Bora para mais um bloco de ${esc(sName(s))}?` : 'Bora para o próximo bloco?'}</p></div>
+    <button class="btn block" onclick="nextBlock()">Começar o próximo bloco</button>
+    <button class="btn sec block" style="margin-top:8px" onclick="closeSheet();stopFlow()">Encerrar por hoje</button>`);
+}
+function tick() {
+  if (S.timer && !S.timer.blockLen) { S.timer.blockLen = S.settings.blockMin * 60000; S.timer.blockStart = 0; S.timer.blockN = 1; }
+  const e = document.getElementById('tdisp'); if (e && S.timer) e.textContent = fmtClock(timerElapsed());
+  const tb = document.getElementById('tblk'); if (tb) tb.textContent = blockLabel();
+  const br = document.getElementById('tbar'); if (br && S.timer) br.style.width = Math.min(100, blockElapsed() / S.timer.blockLen * 100) + '%';
+  const bd = document.getElementById('bdisp'); if (bd && S.brk) bd.textContent = fmtMS(S.brk.endsAt - Date.now());
+  if (S.timer && S.timer.startedAt && !S.brk && !S.timer.alerted && blockElapsed() >= S.timer.blockLen) { S.timer.alerted = true; save(); alarm(); blockEndSheet(); }
+  if (S.brk && !S.brk.alerted && Date.now() >= S.brk.endsAt) { S.brk.alerted = true; save(); alarm(); breakEndSheet(); }
+}
+setInterval(tick, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    memo = {};
+    if (S.timer || S.brk) wake(true);
+    if (!document.getElementById('layer').innerHTML && tab !== 'chat') render();
+    tick();
+  }
+});
 save(); render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
