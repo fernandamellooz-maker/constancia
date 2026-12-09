@@ -133,8 +133,6 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .sub .body{padding:0 12px 12px}
 .tenbtn{width:100%;border:0;border-radius:var(--radius);padding:18px;margin:12px 0;background:linear-gradient(135deg,#f9c1d3 0%,#fcd6c4 55%,#dcd0fa 100%);color:#5c1f39;text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(232,130,165,.28)}
 .tenbtn .big{color:#5c1f39}.tenbtn .small{opacity:.85}
-.pact{background:linear-gradient(160deg,var(--pri-soft),var(--card) 70%);border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}
-.pact-h{font-weight:700;font-size:17px}
 .hmap{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;margin-top:10px}
 .hm{display:inline-block;aspect-ratio:1;min-width:12px;border-radius:4px;background:var(--line)}
 .hm.f{background:transparent}.hm.l1{background:color-mix(in srgb,var(--pri) 35%,var(--line))}.hm.l2{background:color-mix(in srgb,var(--pri) 65%,var(--line))}
@@ -205,7 +203,6 @@ if (S.settings.breakMin == null) S.settings.breakMin = 10;
 if (S.settings.longBreakMin == null) S.settings.longBreakMin = 20;
 if (S.settings.sound == null) S.settings.sound = true;
 if (S.brk === undefined) S.brk = null;
-if (!S.pacts) S.pacts = [];
 function save() { memo = {}; localStorage.setItem(KEY, JSON.stringify(S)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -466,8 +463,7 @@ function helpText() {
 • cancelar estágio
 
 🎯 Outros
-• meta 5h · o que estudar hoje? · semana · revisar
-• pacto → promete a alguém quanto vai estudar`;
+• meta 5h · o que estudar hoje? · semana · revisar`;
 }
 function handle(raw) {
   const text = raw.trim(); if (!text) return;
@@ -560,7 +556,6 @@ function interpret(text) {
   if (/\b(hoje|o que (eu )?(devo |vou )?estudar|plano)\b/.test(n)) return { text: todaySummary(), acts: [{ label: 'Abrir Hoje', cmd: '#tab hoje' }] };
   if (/\b(semana|cronograma)\b/.test(n)) return { text: weekSummary(), acts: [{ label: 'Ver semana', cmd: '#tab semana' }] };
   if (/\b(revis|flashcard|cards?)\b/.test(n)) { const k = dueCards().length; return { text: k ? `Você tem ${k} flashcard${k > 1 ? 's' : ''} para revisar hoje.` : 'Nenhum flashcard pendente hoje 🎉', acts: k ? [{ label: 'Revisar agora', cmd: '#review' }] : null }; }
-  if (/\b(pacto|prometer|promessa|prestar contas|prestacao de contas)\b/.test(n)) { const d = pactDue(); if (d) { setTimeout(() => openReport(d.id), 50); return { text: `Abrindo a prestação de contas para ${d.to} 📨` }; } if (pactNow()) return { text: `Seu pacto com ${pactNow().to} está na aba Hoje 🤝`, acts: [{ label: 'Abrir Hoje', cmd: '#tab hoje' }] }; setTimeout(openPact, 50); return { text: 'Bora fazer o pacto da semana 🤝' }; }
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai)\b/.test(n)) return { text: `Oi${S.name ? ', ' + S.name : ''}! ${todaySummary()}` };
 
   return { text: 'Não entendi muito bem 😅 Tente um destes formatos:', acts: [{ label: 'Ver exemplos', cmd: '#help' }] };
@@ -733,7 +728,6 @@ function vHoje() {
       <div class="tiny muted" style="margin-top:6px">A sequência conta dias em que você fez pelo menos 80% da meta. Dias livres não quebram.</div></div>
     ${!S.timer && !S.brk ? tenButton() : ''}
     ${timerCard()}
-    ${pactCard()}
     ${backupNudge()}
     ${k ? `<div class="card row between"><div><h3 style="margin:0">🃏 ${k} flashcard${k > 1 ? 's' : ''} para revisar</h3><div class="muted small">Leva poucos minutos e fixa muito.</div></div><button class="btn" onclick="openReview()">Revisar</button></div>` : ''}
     <div class="card"><h2>📋 Plano de hoje</h2>
@@ -745,7 +739,7 @@ function vHoje() {
 
 function vChat() {
   if (!S.chat.length) addMsg('bot', `Oi! Eu sou o chat do Constância 💗\nMe diga o que você quer estudar ou quais compromissos tem, que eu organizo o cronograma.\n\n${helpText()}`);
-  const chips = ['só 10 minutos', 'pacto', 'o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
+  const chips = ['só 10 minutos', 'o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
   return `<div class="chat" id="chat">${S.chat.map((m, i) => `<div class="msg ${m.who}">${esc(m.text)}${m.acts ? `<div class="acts">${m.acts.map(a => `<button class="btn sm ${m.who === 'me' ? '' : 'sec'}" onclick="handle(${esc(JSON.stringify(a.cmd))})">${esc(a.label)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
   <div class="composer"><div class="inner"><div class="chips">${chips.map(c => `<button onclick="chip(${esc(JSON.stringify(c))})">${esc(c.trim())}</button>`).join('')}</div>
   <form class="row" onsubmit="event.preventDefault();const i=document.getElementById('cmp');const v=i.value;i.value='';handle(v);setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)">
@@ -1052,94 +1046,6 @@ function openEvent() {
     if (rep === 'range' && until && until > date) { ev.endDate = until; }
     if (!all && ev.end && ev.start && ev.end <= ev.start) return toast('O fim precisa ser depois do início');
     S.events.push(ev); save(); closeSheet(); render(); toast('Compromisso salvo. Plano reajustado.');
-  };
-}
-
-/* ---------- pacto da semana ----------
-   O diferencial do Constância: a meta da semana vira uma promessa feita a uma pessoa de verdade.
-   Você manda o pacto (WhatsApp, iMessage…) no começo da semana e, no domingo, a prestação de contas
-   com os números do app. Quem cumpre o que promete aos outros passa a ter um prazo externo para estudar. */
-const pactNow = () => S.pacts.find(p => p.week === mondayOf(today()));
-const pactDue = () => S.pacts.filter(p => p.week < mondayOf(today()) && !p.report).sort((a, b) => b.week.localeCompare(a.week))[0];
-const weekStudied = mon => { let m = 0; for (let i = 0; i < 7; i++) m += studiedOn(addDays(mon, i)); return m; };
-const weekTarget = mon => weekPlan(mon).reduce((a, x) => a + x.target, 0);
-const pactRange = mon => `${fmtDM(mon)} a ${fmtDM(addDays(mon, 6))}`;
-const pactWho = () => S.name ? `\n— ${S.name}` : '';
-function shareText(text) {
-  if (navigator.share) return navigator.share({ text }).catch(() => {});
-  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-}
-function pactMsg(p) {
-  return `🤝 Pacto de Constância\nSemana de ${pactRange(p.week)}\n\n${p.to}, estou te prometendo que vou estudar ${fmtMin(p.min)} esta semana${p.extra ? ` e também ${p.extra}` : ''}.\n\nNo domingo eu te mando a prestação de contas, com os números do meu app. Pode (e deve) me cobrar! 💗${pactWho()}`;
-}
-function pactStats(p) {
-  const st = weekStudied(p.week);
-  let days = 0; for (let i = 0; i < 7; i++) if (studiedOn(addDays(p.week, i)) > 0) days++;
-  const end = addDays(p.week, 6);
-  const tops = S.topics.filter(t => t.done && t.doneAt && t.doneAt >= p.week && t.doneAt <= end).length;
-  return { st, days, tops, pct: p.min ? Math.round(st / p.min * 100) : 100, ok: st >= p.min };
-}
-function pactCard() {
-  const due = pactDue(), cur = pactNow(), past = S.pacts.filter(p => p.report), kept = past.filter(p => p.report.ok).length;
-  const hist = past.length ? `<div class="tiny muted" style="margin-top:8px">Pactos cumpridos: <b>${kept} de ${past.length}</b></div>` : '';
-  if (due) {
-    const x = pactStats(due);
-    return `<div class="card pact"><div class="pact-h">📨 Prestação de contas pendente</div>
-      <div class="small" style="margin-top:4px">Você prometeu a <b>${esc(due.to)}</b> estudar ${fmtMin(due.min)} na semana de ${pactRange(due.week)}. Você fez <b>${fmtMin(x.st)}</b> ${x.ok ? '✅' : ''}</div>
-      <button class="btn block" style="margin-top:10px" onclick="openReport('${due.id}')">Prestar contas a ${esc(due.to)}</button></div>`;
-  }
-  if (!cur) {
-    return `<div class="card pact"><div class="pact-h">🤝 Pacto da semana</div>
-      <div class="small muted" style="margin-top:4px">Meta que só você conhece é fácil de largar. Prometa a alguém quanto vai estudar esta semana. No domingo, o app monta a prestação de contas para você mandar.</div>
-      <button class="btn block" style="margin-top:10px" onclick="openPact()">Fazer um pacto</button>${hist}</div>`;
-  }
-  const x = pactStats(cur), d = today(), idx = diffDays(cur.week, d), left = 7 - idx, rem = Math.max(0, cur.min - x.st);
-  const plan = weekPlan(cur.week), sofar = plan.slice(0, idx).reduce((a, y) => a + y.target, 0) * cur.min / Math.max(1, weekTarget(cur.week));
-  const status = x.ok ? '🎉 Pacto cumprido! O resto da semana é bônus.'
-    : x.st >= sofar ? `Você está no ritmo. Faltam ${fmtMin(rem)} em ${left} dia${left > 1 ? 's' : ''} (≈ ${fmtMin(rem / left)} por dia).`
-    : `Você está um pouco atrás. Faltam ${fmtMin(rem)} em ${left} dia${left > 1 ? 's' : ''} (≈ ${fmtMin(rem / left)} por dia). Domingo ${esc(cur.to)} vai ver os números 👀`;
-  return `<div class="card pact"><div class="row between"><div class="pact-h">🤝 Pacto com ${esc(cur.to)}</div><span class="pill">${pactRange(cur.week)}</span></div>
-    <div class="row between" style="margin-top:8px"><div class="big">${fmtMin(x.st)} <span class="muted" style="font-size:16px;font-weight:500">de ${fmtMin(cur.min)}</span></div><div class="big" style="font-size:20px">${Math.min(100, x.pct)}%</div></div>
-    <div class="bar" style="margin-top:8px"><span style="width:${Math.min(100, x.pct)}%;${x.ok ? 'background:var(--okfill)' : ''}"></span></div>
-    ${cur.extra ? `<div class="small muted" style="margin-top:6px">+ ${esc(cur.extra)}</div>` : ''}
-    <div class="small" style="margin-top:8px">${status}</div>
-    <div class="row" style="margin-top:10px">${pd(d).getDay() === 0 ? `<button class="btn grow" onclick="openReport('${cur.id}')">Prestar contas agora</button>` : ''}<button class="btn sm ghost" onclick="shareText(pactMsg(pactNow()))">Reenviar pacto</button></div>${hist}</div>`;
-}
-function openPact() {
-  const mon = mondayOf(today()), last = S.pacts[S.pacts.length - 1];
-  const plan = weekTarget(mon), sug = Math.max(60, Math.round(plan * 0.8 / 30) * 30); // 80% do plano: margem para imprevistos
-  sheet(`<h2>🤝 Pacto da semana</h2>
-    <div class="small muted">Escolha alguém que vai mesmo te cobrar: uma amiga, alguém da liga ou da chapa, sua mãe…</div>
-    <label class="f">Para quem você vai prometer?</label><input type="text" id="pc1" value="${esc(last ? last.to : '')}" placeholder="Nome da pessoa">
-    <label class="f">Quantas horas de estudo nesta semana (${pactRange(mon)})?</label><input type="number" id="pc2" min="0.5" step="0.5" inputmode="decimal" value="${sug / 60}">
-    <div class="tiny muted" style="margin-top:4px">Seu plano desta semana soma ${fmtMin(plan)}. Sugiro prometer ${fmtMin(sug)} (80%), para sobrar margem para imprevistos. Prometa algo que você consegue cumprir: um pacto cumprido vale mais que um pacto ambicioso quebrado.</div>
-    <label class="f">E também… (opcional)</label><input type="text" id="pc3" placeholder="Ex.: revisar os flashcards todos os dias">
-    <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="closeSheet()">Cancelar</button><button class="btn grow" id="pcok">Selar e enviar 🤝</button></div>`);
-  document.getElementById('pcok').onclick = () => {
-    const to = document.getElementById('pc1').value.trim(), h = parseFloat(String(document.getElementById('pc2').value).replace(',', '.'));
-    if (!to) return toast('Escreva o nome de quem vai te cobrar');
-    if (!(h > 0)) return toast('Coloque quantas horas você promete');
-    const p = { id: uid(), week: mon, to, min: Math.round(h * 60), extra: document.getElementById('pc3').value.trim().replace(/[.]+$/, ''), sentAt: Date.now(), report: null };
-    S.pacts = S.pacts.filter(x => x.week !== mon); S.pacts.push(p); save(); closeSheet(); render();
-    shareText(pactMsg(p));
-  };
-}
-function openReport(id) {
-  const p = S.pacts.find(x => x.id === id); if (!p) return;
-  const x = pactStats(p);
-  sheet(`<h2>📨 Prestação de contas</h2><div class="small muted">Para ${esc(p.to)} · semana de ${pactRange(p.week)}</div>
-    <div class="row" style="margin-top:10px;gap:6px"><div class="stat"><div class="v">${fmtMin(x.st)}</div><div class="l">de ${fmtMin(p.min)} (${x.pct}%)</div></div>
-      <div class="stat"><div class="v">${x.days}/7</div><div class="l">dias com estudo</div></div><div class="stat"><div class="v">${x.tops}</div><div class="l">tópicos concluídos</div></div></div>
-    <div class="small" style="margin-top:10px">${x.ok ? '✅ Você cumpriu o pacto!' : '❌ Desta vez não deu. Tudo bem: ser honesta é o que faz o pacto funcionar.'}</div>
-    ${p.extra ? `<label class="row small" style="margin-top:8px"><input type="checkbox" id="rp2" style="width:auto"> Também cumpri: ${esc(p.extra)}</label>` : ''}
-    <label class="f">${x.ok ? 'Quer comentar algo? (opcional)' : 'O que atrapalhou e o que você vai mudar? (opcional)'}</label><textarea id="rp1" style="min-height:70px" placeholder="${x.ok ? 'Ex.: a semana de prova ajudou a manter o ritmo' : 'Ex.: tive estágio extra; semana que vem vou estudar de manhã'}"></textarea>
-    <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="closeSheet()">Depois</button><button class="btn grow" id="rpok">Enviar a ${esc(p.to)}</button></div>`);
-  document.getElementById('rpok').onclick = () => {
-    const note = document.getElementById('rp1').value.trim(), ex = document.getElementById('rp2');
-    p.report = { sentAt: Date.now(), note, studied: x.st, ok: x.ok, extraOk: ex ? ex.checked : null };
-    save(); closeSheet(); render();
-    shareText(`📨 Prestação de contas: semana de ${pactRange(p.week)}\n\nPrometi: ${fmtMin(p.min)} de estudo\nFiz: ${fmtMin(x.st)} (${x.pct}%) ${x.ok ? '✅ Cumpri!' : '❌ Não cumpri.'}\n📅 Estudei em ${x.days} de 7 dias\n📚 ${x.tops} tópico${x.tops !== 1 ? 's' : ''} concluído${x.tops !== 1 ? 's' : ''}${p.extra ? `\n${ex && ex.checked ? '✅' : '❌'} ${cap1(p.extra)}` : ''}${note ? `\n\n${note}` : ''}\n\nObrigada por me cobrar 💗${pactWho()}`);
-    toast(x.ok ? 'Pacto cumprido 🎉' : 'Enviado. Semana nova, pacto novo 💗');
   };
 }
 
