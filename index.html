@@ -1650,8 +1650,10 @@ function shortcutGuide() {
     <div class="small muted" style="margin-top:4px">Você faz isso uma vez só, em uns 5 minutos. O atalho só <b>lê</b> seus eventos e copia; ele não apaga nem muda nada no seu Calendário.</div>
     <ol class="guide">
       <li>Abra o app <b>Atalhos</b> → toque em <b>+</b> (novo atalho) → toque no nome lá em cima e renomeie para <b>${SHORTCUT}</b> (exatamente assim, com acento).</li>
-      <li>Busque a ação <b>Buscar Eventos de Calendário</b> e adicione. Toque em <b>Adicionar Filtro</b> e deixe: <b>Data de Início</b> · <b>está nos próximos</b> · <b>14 dias</b>.</li>
-      <li>Adicione a ação <b>Repetir com Cada</b>. Ela deve usar os <b>Eventos de Calendário</b> do passo anterior.</li>
+      <li>Na busca de ações, digite <b>eventos</b>. Adicione uma destas (o nome varia com a versão do iOS):
+        <br>• <b>Encontrar Eventos de Calendário</b>: toque em <b>Adicionar Filtro</b> e deixe <b>Data de Início</b> · <b>está nos próximos</b> · <b>14 dias</b>; ou
+        <br>• <b>Obter Próximos Eventos</b>: troque o número para <b>100</b> e deixe <b>Todos os Calendários</b>.</li>
+      <li>Adicione a ação <b>Repetir com Cada</b>. Ela deve usar os eventos do passo anterior.</li>
       <li>Dentro da repetição (entre “Repetir” e “Fim da Repetição”), adicione a ação <b>Texto</b> e monte assim, com dois ponto e vírgula entre cada parte:<div class="code">Título;;Data de Início;;Data de Término;;Dia Inteiro;;Calendário</div>
         Para inserir cada parte: toque no campo, escolha a variável <b>Item de Repetição</b> e depois toque nela para escolher a propriedade (Título, Data de Início…).</li>
       <li>Nas duas datas: toque na variável → <b>Formato da Data</b> → <b>Personalizado</b> → escreva <span class="code">yyyy-MM-dd HH:mm</span></li>
@@ -1866,7 +1868,7 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.9 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.9.1 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
