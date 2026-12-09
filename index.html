@@ -172,6 +172,19 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .bubble{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0 4px;width:min(100%,320px);box-shadow:var(--shadow)}
 .bubble::before{content:'';position:absolute;top:-8px;left:50%;width:14px;height:14px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
 .perow{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
+.daychip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.daychip.on{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+.learnbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed color-mix(in srgb,var(--pri-ink) 45%,var(--line));background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0;cursor:pointer;text-align:left}
+.lrn{border-top:1px solid var(--line);padding:8px 0;margin-top:4px}
+.bookc{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;cursor:pointer}
+.chain{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.chain i{width:14px;height:14px;border-radius:50%;background:var(--line);display:inline-block}
+.chain i.ok{background:var(--pri)}.chain i.cur{background:var(--card);outline:2px solid var(--pri-ink)}
+.chain i+i{margin-left:6px;position:relative}.chain i+i::before{content:'';position:absolute;left:-8px;top:6px;width:7px;height:2px;background:var(--line)}
+.readset{background:var(--lav-soft);border-radius:12px;padding:6px 10px;margin-top:10px}
+.donut{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:none}
+.donut span{width:70px;height:70px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;line-height:1.1}
+.donut small{font-size:9.5px;font-weight:500;color:var(--muted);text-align:center}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
 a{color:var(--pri-ink)}
 </style>
@@ -237,6 +250,10 @@ if (S.settings.breakMin == null) S.settings.breakMin = 10;
 if (S.settings.longBreakMin == null) S.settings.longBreakMin = 20;
 if (S.settings.sound == null) S.settings.sound = true;
 if (S.brk === undefined) S.brk = null;
+if (!S.books) S.books = [];
+if (!S.learned) S.learned = [];
+if (!S.settings.read) S.settings.read = { days: [1, 2, 3, 4, 5], min: 20, book: null };
+if (S.settings.balance == null) S.settings.balance = 20;
 function save() { memo = {}; localStorage.setItem(KEY, JSON.stringify(S)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -277,7 +294,7 @@ function weekPlan(mon) {
     const base = Math.min(goal, capacity);
     const ed = S.planEdits && S.planEdits[d];
     if (ed) days.push({ date: d, goal, evs, busy, capacity, target: ed.reduce((a, b) => a + b.min, 0), cut: 0, extra: 0, notes: ['✏️ Plano ajustado por você'], edited: true });
-    else days.push({ date: d, goal, evs, busy, capacity, target: base, cut: goal - base, extra: 0, notes: [] });
+    else { const sm = schedMin(d); days.push({ date: d, goal, evs, busy, capacity, target: base + sm, cut: goal - base, extra: 0, notes: sm ? [`+${fmtMin(sm)} de leitura e trilhas livres`] : [] }); }
   }
   const fut = days.filter(x => x.date >= t);
   const deficit = fut.reduce((a, x) => a + x.cut, 0);
@@ -314,9 +331,11 @@ function streak() {
 }
 const pendingTopics = sid => S.topics.filter(t => t.subjectId === sid && !t.done);
 function dayBlocks(d, target) {
-  if (target <= 0) return [];
-  const act = S.subjects.filter(s => s.active !== false);
-  if (!act.length) return [];
+  // trilhas livres com dias marcados e a leitura entram fixas; o resto do tempo vai para o rodízio das matérias
+  const sc = schedFor(d).map(x => ({ s: x.s, min: x.min, next: pendingTopics(x.s.id)[0], fixed: true }));
+  target -= sc.reduce((a, x) => a + x.min, 0);
+  const act = S.subjects.filter(s => s.active !== false && !s.hidden && !(s.days && s.days.length));
+  if (target <= 0 || !act.length) return sc;
   const seq = [];
   for (let r = 0; r < 3; r++) act.forEach(s => { if ((s.priority || 2) > r) seq.push(s); });
   const n = Math.max(1, Math.round(target / S.settings.blockMin));
@@ -328,7 +347,7 @@ function dayBlocks(d, target) {
     if (same) same.n++; else out.push({ s, n: 1 });
   }
   const per = target / n;
-  return out.map(b => ({ s: b.s, min: Math.round(b.n * per / 5) * 5, next: pendingTopics(b.s.id)[0] }));
+  return out.map(b => ({ s: b.s, min: Math.round(b.n * per / 5) * 5, next: pendingTopics(b.s.id)[0] })).concat(sc);
 }
 
 /* ---------- repetição espaçada ---------- */
@@ -503,7 +522,10 @@ function helpText() {
 • meta 5h · o que estudar hoje? · semana · revisar
 
 🩺 Ronda
-• ronda → visita os tópicos que você está esquecendo`;
+• ronda → visita os tópicos que você está esquecendo
+
+🌍 Mundo
+• aprendi que o coração bate ~100 mil vezes por dia`;
 }
 function handle(raw) {
   const text = raw.trim(); if (!text) return;
@@ -595,6 +617,7 @@ function interpret(text) {
 
   if (/\b(hoje|o que (eu )?(devo |vou )?estudar|plano)\b/.test(n)) return { text: todaySummary(), acts: [{ label: 'Abrir Hoje', cmd: '#tab hoje' }] };
   if (/\b(semana|cronograma)\b/.test(n)) return { text: weekSummary(), acts: [{ label: 'Ver semana', cmd: '#tab semana' }] };
+  if ((m = /^aprendi\s+(?:hoje\s+)?(?:que\s+)?(.+)$/.exec(n))) { saveLearned(text.slice(text.length - m[1].length)); return { text: '💡 Guardei! Vira um card que volta em 3 dias para você lembrar.', acts: [{ label: 'Ver em Mundo', cmd: '#tab mundo' }] }; }
   if (/\b(ronda|enfermaria|pacientes?)\b/.test(n)) { const r = rondaList().today; if (r.length) { setTimeout(() => startRonda(), 50); return { text: `🩺 Começando a ronda: ${r.length} paciente${r.length > 1 ? 's' : ''}.` }; } return { text: 'Nenhum paciente precisa de ronda agora 🎉', acts: [{ label: 'Ver enfermaria', cmd: '#tab ronda' }] }; }
   if (/\b(revis|flashcard|cards?)\b/.test(n)) { const k = dueCards().length; return { text: k ? `Você tem ${k} flashcard${k > 1 ? 's' : ''} para revisar hoje.` : 'Nenhum flashcard pendente hoje 🎉', acts: k ? [{ label: 'Revisar agora', cmd: '#review' }] : null }; }
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai)\b/.test(n)) return { text: `Oi${S.name ? ', ' + S.name : ''}! ${todaySummary()}` };
@@ -679,7 +702,7 @@ function timerStart(sid, tid, opts) {
   if (S.timer) timerStop();
   S.brk = null;
   S.timer = { subjectId: sid, topicId: tid || null, startedAt: Date.now(), acc: 0, first: Date.now(),
-    ten: !!opts.ten, blockLen: (opts.ten ? 10 : S.settings.blockMin) * 60000, blockStart: 0, blockN: 1, alerted: false };
+    ten: !!opts.ten, blockLen: (opts.ten ? 10 : opts.len || S.settings.blockMin) * 60000, blockStart: 0, blockN: 1, alerted: false };
   save(); unlockAudio(); wake(true);
 }
 const timerElapsed = () => S.timer ? S.timer.acc + (S.timer.startedAt ? Date.now() - S.timer.startedAt : 0) : 0;
@@ -702,10 +725,11 @@ const ICONS = {
   assuntos: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
   cards: '<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
   ronda: '<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="10" r="2"/>',
+  mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   relatorios: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
-const TABS = [['hoje', 'Hoje'], ['chat', 'Chat'], ['semana', 'Semana'], ['assuntos', 'Assuntos'], ['ronda', 'Ronda'], ['relatorios', 'Relatórios']];
+const TABS = [['hoje', 'Hoje'], ['chat', 'Chat'], ['semana', 'Semana'], ['assuntos', 'Assuntos'], ['ronda', 'Ronda'], ['mundo', 'Mundo'], ['relatorios', 'Relatórios']];
 let tab = 'hoje';
 const ui = { week: null, assCat: 'faculdade', rep: 'semana', repDate: null, sel: null, cardQ: '' };
 function go(t) { tab = t; render(); window.scrollTo(0, 0); if (t === 'chat') setTimeout(() => { window.scrollTo(0, document.body.scrollHeight); }, 30); }
@@ -713,7 +737,7 @@ function go(t) { tab = t; render(); window.scrollTo(0, 0); if (t === 'chat') set
 function render() {
   const k = rondaDone() ? 0 : rondaList().today.length;
   document.getElementById('nav').innerHTML = TABS.map(([id, l]) => `<button class="${tab === id || (tab === 'cards' && id === 'ronda') ? 'on' : ''}" onclick="go('${id}')">${svg(id)}${l}${id === 'ronda' && k ? `<span class="badge">${k}</span>` : ''}</button>`).join('');
-  const v = { hoje: vHoje, chat: vChat, semana: vSemana, assuntos: vAssuntos, cards: vCards, ronda: vRonda, relatorios: vRel, ajustes: vAjustes }[tab] || vHoje;
+  const v = { hoje: vHoje, chat: vChat, semana: vSemana, assuntos: vAssuntos, cards: vCards, ronda: vRonda, mundo: vMundo, relatorios: vRel, ajustes: vAjustes }[tab] || vHoje;
   document.getElementById('app').innerHTML = v();
   if (tab === 'chat') { const c = document.getElementById('cmp'); if (c) c.focus({ preventScroll: true }); }
 }
@@ -751,11 +775,13 @@ function fillTopics() {
 }
 function startFromCard() { const s = document.getElementById('tsub').value; if (!s) return toast('Adicione um assunto primeiro'); timerStart(s, document.getElementById('ttop').value || null); render(); }
 function stopFlow() {
-  const tid = S.timer && S.timer.topicId; const min = timerStop();
+  const tid = S.timer && S.timer.topicId, bs = S.timer && subj(S.timer.subjectId); const min = timerStop();
   toast(min ? `Registrado: ${fmtMin(min)} ✅` : 'Sessão com menos de 1 minuto — não registrei');
   render();
   const t = topic(tid);
-  if (min && t && !t.done) confirmSheet(`Você concluiu o tópico “${esc(t.name)}”?`, 'Sim, concluí', () => openCheck(t.id), 'Ainda não');
+  const bk = isBook(bs) && S.books.find(b => b.id === bs.book);
+  if (min && bk && bk.status === 'lendo') confirmSheet(`Você terminou o capítulo ${bk.chap + 1} de “${esc(bk.title)}”?`, 'Sim, terminei', () => openChapter(bk.id), 'Ainda não');
+  else if (min && t && !t.done) confirmSheet(`Você concluiu o tópico “${esc(t.name)}”?`, 'Sim, concluí', () => openCheck(t.id), 'Ainda não');
 }
 
 function vHoje() {
@@ -769,6 +795,7 @@ function vHoje() {
     ${timerCard(true)}
     <div class="seg" style="margin:12px 0">${[['hoje', 'Trilha de hoje'], ['materias', 'Por matéria']].map(([k, l]) => `<button class="${tr === k ? 'on' : ''}" onclick="ui.trail='${k}';render()">${l}</button>`).join('')}</div>
     ${tr === 'hoje' ? trailToday() : trailSubjects()}
+    ${learnCard(true)}
     ${backupNudge()}
     ${!S.timer && !S.brk ? tenButton() : ''}
     ${S.timer || S.brk ? '' : `<details class="card"><summary style="cursor:pointer;list-style:none"><b>⏱️ Estudar outra coisa</b> <span class="muted small">fora da trilha</span></summary>${timerCard().replace(/^<div class="card"><h2>⏱️ Iniciar estudo<\/h2>/, '<div style="margin-top:10px">')}</details>`}`;
@@ -806,7 +833,7 @@ function vSemana() {
 function delEvent(id) { confirmSheet('Apagar este compromisso? Se ele se repete, todas as repetições serão apagadas.', 'Apagar', () => { S.events = S.events.filter(e => e.id !== id); save(); render(); }); }
 
 function vAssuntos() {
-  const list = S.subjects.filter(s => s.cat === ui.assCat);
+  const list = S.subjects.filter(s => s.cat === ui.assCat && !s.hidden);
   return `<h1>Assuntos</h1>
   <div class="seg" style="margin:10px 0"><button class="${ui.assCat === 'faculdade' ? 'on' : ''}" onclick="ui.assCat='faculdade';render()">Faculdade</button><button class="${ui.assCat === 'extra' ? 'on' : ''}" onclick="ui.assCat='extra';render()">Extras</button></div>
   ${list.length ? list.map(s => {
@@ -1114,7 +1141,7 @@ function openPlanEdit(d) {
 }
 function drawPE() {
   const sc = (document.querySelector('.sheet') || {}).scrollTop || 0; setTimeout(() => { const e = document.querySelector('.sheet'); if (e) e.scrollTop = sc; }, 0);
-  const tot = pe.list.reduce((a, b) => a + b.min, 0), act = S.subjects.filter(s => s.active !== false), auto = !(S.planEdits && S.planEdits[pe.d]);
+  const tot = pe.list.reduce((a, b) => a + b.min, 0), act = S.subjects.filter(s => (s.active !== false && !s.hidden) || (isBook(s) && (S.books.find(b => b.id === s.book) || {}).status === 'lendo')), auto = !(S.planEdits && S.planEdits[pe.d]);
   sheet(`<div class="row between"><h2 style="margin:0">✏️ Plano de ${pe.d === today() ? 'hoje' : fmtDate(pe.d)}</h2><button class="btn ghost sm" onclick="pe=null;closeSheet()">Cancelar</button></div>
     <div class="small muted" style="margin-top:2px">${auto ? 'Este é o plano que o app montou. Mude o que quiser.' : 'Você já ajustou este dia.'} Total: <b>${fmtMin(tot)}</b></div>
     <div class="row wrap" style="gap:6px;margin:10px 0">
@@ -1180,8 +1207,13 @@ function trailToday() {
     let icon, label, b = '';
     if (n.k === 'study') {
       const s = n.b.s, t = n.b.next, running = S.timer && S.timer.subjectId === s.id;
-      icon = s.cat === 'extra' ? '✨' : '📘'; label = `${esc(sName(s))}<br><span class="muted">${fmtMin(n.b.min)}</span>`;
-      if (i === sel) b = bubble(`<b>${esc(sName(s))}</b>${t ? `<div class="small muted">${esc(t.name)}</div>` : '<div class="small muted">Revisão livre da matéria</div>'}
+      icon = isBook(s) ? '📚' : s.cat === 'extra' ? '✨' : '📘'; label = `${esc(sName(s))}<br><span class="muted">${fmtMin(n.b.min)}</span>`;
+      const bk = isBook(s) && S.books.find(x => x.id === s.book);
+      if (i === sel && bk) b = bubble(`<b>${esc(bk.title)}</b><div class="small muted">Capítulo ${Math.min(bk.chap + 1, bk.chapters)} de ${bk.chapters}</div>
+        <div class="small" style="margin:6px 0">${n.fz ? `${fmtMin(n.fz)} de ${fmtMin(n.b.min)} lidos` : `${fmtMin(n.b.min)} de leitura`}</div>
+        ${n.done ? '<div class="small">✓ Leitura do dia feita!</div>' : running ? '<div class="small"><b>⏱️ Lendo agora</b></div>' : `<button class="btn block" onclick="readNow('${bk.id}')">Ler · ${fmtMin(n.b.min - n.fz)}</button>`}
+        <button class="btn sec block sm" style="margin-top:6px" onclick="openChapter('${bk.id}')">Terminei um capítulo ✓</button>`);
+      else if (i === sel) b = bubble(`<b>${esc(sName(s))}</b>${t ? `<div class="small muted">${esc(t.name)}</div>` : '<div class="small muted">Revisão livre da matéria</div>'}
         <div class="small" style="margin:6px 0">${n.fz ? `${fmtMin(n.fz)} de ${fmtMin(n.b.min)} feitos` : `${fmtMin(n.b.min)} de estudo`}${i > cur && cur >= 0 ? ' · pode fazer fora da ordem' : ''}</div>
         ${n.done ? '<div class="small">✓ Casinha completa!</div>' : running ? '<div class="small"><b>⏱️ Estudando agora</b></div>' : `<button class="btn block" onclick="timerStart('${s.id}',${t ? `'${t.id}'` : 'null'});ui.node=null;render()">Começar · ${fmtMin(n.b.min - n.fz)}</button>`}`);
     } else if (n.k === 'ronda') {
@@ -1216,6 +1248,225 @@ function trailSubjects() {
     });
     return out + nodeHtml({ done: dn === ts.length && ts.length > 0, frac: 0 }, ts.length, cur < 0 ? ts.length : cur, -1, `toast('${dn === ts.length ? 'Matéria completa! 🏆' : 'Conclua todos os tópicos para ganhar o troféu'}')`, '🏆', 'Fim da matéria') + '</div>';
   }).join('');
+}
+
+/* ---------- mundo: leitura, aprendi hoje, trilhas livres e roda do conhecimento ---------- */
+// Matérias "escondidas" guardam livros e o "Aprendi hoje": assim reaproveitam cronômetro, relatórios, cards e Ronda.
+const isBook = s => s && s.book;
+const visibleSubj = s => !s.hidden;
+const AREA = { med: '🩺 Medicina', read: '📚 Leitura', world: '🌍 Mundo' };
+const areaOf = s => !s ? 'world' : s.book ? 'read' : s.cat === 'faculdade' || s.area === 'med' ? 'med' : 'world';
+const fmtDays = ds => ds && ds.length ? (ds.length === 7 ? 'todo dia' : [1, 2, 3, 4, 5, 6, 0].filter(i => ds.includes(i)).map(i => WDS[i].toLowerCase()).join(', ')) : 'sem dias';
+function curBook() { const l = S.books.filter(b => b.status === 'lendo'); return l.find(b => b.id === S.settings.read.book) || l[0] || null; }
+function schedFor(d) {
+  if (eventsOn(d).some(e => e.allDay)) return [];
+  const wd = pd(d).getDay(), out = [];
+  S.subjects.filter(s => s.active !== false && !s.hidden && s.days && s.days.length && s.days.includes(wd)).forEach(s => out.push({ s, min: s.min || 30 }));
+  const b = curBook(), r = S.settings.read;
+  if (b && r.days.includes(wd) && subj(b.sid)) out.push({ s: subj(b.sid), min: r.min });
+  return out;
+}
+const schedMin = d => schedFor(d).reduce((a, x) => a + x.min, 0);
+const chips7 = (sel, fn) => `<div class="row" style="gap:4px;flex-wrap:wrap">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button class="daychip ${sel.includes(i) ? 'on' : ''}" onclick="${fn}(${i})">${WDS[i]}</button>`).join('')}</div>`;
+
+/* Aprendi hoje */
+const SRC = ['podcast', 'livro', 'notícia', 'conversa', 'vídeo', 'aula', 'outro'];
+function learnSubj() {
+  let s = S.subjects.find(x => x.learn);
+  if (!s) { s = { id: uid(), name: 'Aprendi hoje', short: '💡 Aprendi hoje', cat: 'extra', priority: 1, active: false, hidden: true, learn: true, area: 'world', createdAt: today() }; S.subjects.push(s); }
+  return s;
+}
+function saveLearned(text, src, q) {
+  text = (text || '').trim(); if (!text) return toast('Escreva o que você aprendeu');
+  const s = learnSubj(), c = makeCard(s.id, null, q && q.trim() ? q.trim() : `💡 O que você aprendeu ${src ? `(${src}) ` : ''}em ${fmtDM(today())}? Dica: “${text.split(/\s+/).slice(0, 3).join(' ')}…”`, text);
+  c.due = addDays(today(), 3); S.cards.push(c);
+  S.learned.push({ id: uid(), d: today(), text, src: src || '', cardId: c.id });
+  save(); toast('Guardado 💡 Volta para você revisar em 3 dias');
+}
+function learnCard(compact) {
+  const m = today().slice(0, 7), n = S.learned.filter(x => x.d.startsWith(m)).length;
+  if (compact) return `<button class="learnbtn" onclick="openLearn()"><b>💡 Aprendi algo hoje</b><span class="small muted">${n ? `${n} este mês` : 'guarde em 10 segundos'}</span></button>`;
+  const last = S.learned.slice(-3).reverse();
+  return `<div class="card"><div class="row between"><h2 style="margin:0">💡 Aprendi hoje</h2><span class="pill">${n} em ${MESL[+m.slice(5) - 1]}</span></div>
+    <div class="small muted" style="margin-top:4px">Algo interessante de um podcast, livro, notícia ou conversa. Vira um card que volta para você lembrar.</div>
+    <button class="btn block" style="margin-top:10px" onclick="openLearn()">+ Guardar o que aprendi</button>
+    ${last.map(x => `<div class="lrn"><div class="small">${esc(x.text)}</div><div class="tiny muted">${fmtDM(x.d)}${x.src ? ' · ' + esc(x.src) : ''}</div></div>`).join('')}
+    ${S.learned.length > 3 ? `<button class="btn ghost block sm" onclick="openLearnAll()">Ver tudo o que aprendi (${S.learned.length})</button>` : ''}</div>`;
+}
+function openLearn() {
+  sheet(`<h2>💡 O que você aprendeu?</h2>
+    <textarea id="lr1" style="min-height:90px" placeholder="Ex.: a Caatinga é o único bioma exclusivamente brasileiro"></textarea>
+    <label class="f">De onde veio?</label><div class="row wrap" style="gap:6px" id="lrsrc">${SRC.map(x => `<button class="daychip" onclick="document.querySelectorAll('#lrsrc button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${x}</button>`).join('')}</div>
+    <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Escrever a pergunta do card (opcional)</summary><input type="text" id="lr2" style="margin-top:6px" placeholder="Ex.: Qual bioma é exclusivamente brasileiro?"></details>
+    <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="closeSheet()">Cancelar</button><button class="btn grow" id="lrok">Guardar</button></div>`);
+  setTimeout(() => document.getElementById('lr1').focus(), 50);
+  document.getElementById('lrok').onclick = () => { const on = document.querySelector('#lrsrc button.on'), t = document.getElementById('lr1').value; if (!t.trim()) return toast('Escreva o que você aprendeu'); saveLearned(t, on ? on.textContent : '', document.getElementById('lr2').value); closeSheet(); render(); };
+}
+function openLearnAll() {
+  const by = {}; S.learned.slice().reverse().forEach(x => (by[x.d.slice(0, 7)] = by[x.d.slice(0, 7)] || []).push(x));
+  sheet(`<div class="row between"><h2 style="margin:0">💡 Tudo o que aprendi</h2><button class="btn ghost sm" onclick="closeSheet()">Fechar</button></div>
+    ${Object.entries(by).map(([m, l]) => `<h3 style="margin-top:14px">${cap1(MESL[+m.slice(5) - 1])} ${m.slice(0, 4)} · ${l.length}</h3>${l.map(x => `<div class="lrn row"><div class="grow"><div class="small">${esc(x.text)}</div><div class="tiny muted">${fmtDM(x.d)}${x.src ? ' · ' + esc(x.src) : ''}</div></div><button class="btn sm ghost" onclick="delLearned('${x.id}')" aria-label="Apagar">✕</button></div>`).join('')}`).join('')}`);
+}
+function delLearned(id) { const x = S.learned.find(l => l.id === id); S.learned = S.learned.filter(l => l.id !== id); if (x) S.cards = S.cards.filter(c => c.id !== x.cardId); save(); S.learned.length ? openLearnAll() : closeSheet(); render(); }
+
+/* Estante */
+function openBookForm(id) {
+  const b = id ? S.books.find(x => x.id === id) : null;
+  sheet(`<h2>${b ? 'Editar livro' : '📚 Novo livro'}</h2>
+    <label class="f">Título</label><input type="text" id="bk1" value="${esc(b ? b.title : '')}" placeholder="Ex.: Sapiens">
+    <label class="f">Autor(a)</label><input type="text" id="bk2" value="${esc(b ? b.author : '')}" placeholder="Opcional">
+    <div class="row"><div class="grow"><label class="f">Nº de capítulos</label><input type="number" id="bk3" min="1" inputmode="numeric" value="${b ? b.chapters : ''}" placeholder="Ex.: 20"></div>
+      <div class="grow"><label class="f">Nº de páginas</label><input type="number" id="bk4" min="1" inputmode="numeric" value="${b && b.pages ? b.pages : ''}" placeholder="Opcional"></div></div>
+    ${b ? '' : `<label class="f">Status</label><div class="seg" id="bk5"><button class="on" data-v="lendo" onclick="this.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));this.classList.add('on')">Lendo agora</button><button data-v="quero" onclick="this.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));this.classList.add('on')">Quero ler</button></div>`}
+    <div class="tiny muted" style="margin-top:6px">Não sabe os capítulos? Use partes ou blocos de páginas (ex.: 10 partes de 30 páginas).</div>
+    <div class="row" style="margin-top:14px">${b ? `<button class="btn danger" onclick="delBook('${b.id}')">Excluir</button>` : ''}<span class="grow"></span><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" id="bkok">Salvar</button></div>`);
+  document.getElementById('bkok').onclick = () => {
+    const title = document.getElementById('bk1').value.trim(), ch = parseInt(document.getElementById('bk3').value, 10), pg = parseInt(document.getElementById('bk4').value, 10) || 0;
+    if (!title) return toast('Escreva o título'); if (!(ch > 0)) return toast('Coloque o número de capítulos');
+    if (b) { b.title = title; b.author = document.getElementById('bk2').value.trim(); b.chapters = Math.max(ch, b.chap); b.pages = pg; const s = subj(b.sid); if (s) s.name = s.short = '📚 ' + title; }
+    else {
+      const st = document.querySelector('#bk5 button.on').dataset.v, s = { id: uid(), name: '📚 ' + title, short: '📚 ' + title, cat: 'extra', priority: 1, active: false, hidden: true, area: 'read', createdAt: today() };
+      const nb = { id: uid(), sid: s.id, title, author: document.getElementById('bk2').value.trim(), chapters: ch, pages: pg, chap: 0, page: 0, status: st, startedAt: st === 'lendo' ? today() : null, finishedAt: null, notes: [] };
+      s.book = nb.id; S.subjects.push(s); S.books.push(nb);
+    }
+    save(); closeSheet(); render(); toast('Livro salvo 📚');
+  };
+}
+function delBook(id) { const b = S.books.find(x => x.id === id); confirmSheet(`Excluir “${esc(b.title)}”? As anotações e os cards dele também serão apagados. O tempo de leitura continua nos relatórios.`, 'Excluir', () => { S.books = S.books.filter(x => x.id !== id); S.topics = S.topics.filter(t => t.subjectId !== b.sid); S.cards = S.cards.filter(c => c.subjectId !== b.sid); save(); render(); }); }
+function bookPace(b) {
+  if (!b.startedAt || !b.chap || diffDays(b.startedAt, today()) < 3) return ''; // ritmo só depois de alguns dias
+  const w = Math.max(1, diffDays(b.startedAt, today()) + 1) / 7, perW = b.chap / w, left = b.chapters - b.chap;
+  if (!left) return '';
+  const wk = Math.ceil(left / perW);
+  return `no seu ritmo, termina em ~${wk} semana${wk > 1 ? 's' : ''}`;
+}
+function chain(b) {
+  const n = b.chapters, show = Math.min(n, 12), start = Math.max(0, Math.min(b.chap - 5, n - show));
+  return `<div class="chain">${start ? '<span class="tiny muted">…</span>' : ''}${Array.from({ length: show }, (_, k) => { const i = start + k; return `<i class="${i < b.chap ? 'ok' : i === b.chap ? 'cur' : ''}"></i>`; }).join('')}${start + show < n ? '<span class="tiny muted">…</span>' : ''}</div>`;
+}
+function bookCard(b) {
+  return `<div class="bookc" onclick="openBook('${b.id}')"><div class="row between"><div class="grow"><b>📖 ${esc(b.title)}</b>${b.author ? `<span class="muted small"> · ${esc(b.author)}</span>` : ''}</div><span class="muted">›</span></div>
+    <div class="tiny muted" style="margin:4px 0">cap. ${b.chap} de ${b.chapters}${b.pages ? ` · p. ${b.page || 0}/${b.pages}` : ''}${bookPace(b) ? ' · ' + bookPace(b) : ''}</div>${chain(b)}</div>`;
+}
+function estanteCard() {
+  const lendo = S.books.filter(b => b.status === 'lendo'), quero = S.books.filter(b => b.status === 'quero'), y = today().slice(0, 4);
+  const lidos = S.books.filter(b => b.status === 'lido'), lidosAno = lidos.filter(b => (b.finishedAt || '').startsWith(y)).length, r = S.settings.read;
+  return `<div class="card"><div class="row between"><h2 style="margin:0">📚 Estante</h2><button class="btn sm" onclick="openBookForm()">+ Livro</button></div>
+    ${lendo.length ? lendo.map(bookCard).join('') : '<div class="small muted" style="margin-top:8px">Nenhum livro em leitura. Adicione um, pode ser qualquer tipo de livro.</div>'}
+    ${lendo.length ? `<div class="readset"><div class="row between"><span class="small"><b>Leitura na trilha:</b> ${r.min} min · ${fmtDays(r.days)}${lendo.length > 1 && curBook() ? ` · ${esc(curBook().title)}` : ''}</span><button class="btn sm ghost" onclick="openReadSet()">Ajustar</button></div></div>` : ''}
+    ${quero.length ? `<h3 style="margin-top:14px">Quero ler · ${quero.length}</h3>${quero.map(b => `<div class="row small lrn"><span class="grow">${esc(b.title)}${b.author ? ` <span class="muted">· ${esc(b.author)}</span>` : ''}</span><button class="btn sm sec" onclick="startBook('${b.id}')">Começar</button><button class="btn sm ghost" onclick="openBookForm('${b.id}')">✏️</button></div>`).join('')}` : ''}
+    ${lidos.length ? `<details style="margin-top:12px"><summary class="small" style="cursor:pointer"><b>✅ Lidos</b> <span class="muted">· ${lidosAno} em ${y}${lidos.length > lidosAno ? `, ${lidos.length} no total` : ''}</span></summary>${lidos.slice().reverse().map(b => `<div class="lrn row small" onclick="openBook('${b.id}')" style="cursor:pointer"><span class="grow">${esc(b.title)}</span><span class="tiny muted">${b.finishedAt ? fmtDM(b.finishedAt) : ''}</span></div>`).join('')}</details>` : ''}</div>`;
+}
+function startBook(id) { const b = S.books.find(x => x.id === id); b.status = 'lendo'; b.startedAt = today(); save(); render(); toast(`Começando “${b.title}” 📖`); }
+function openReadSet() {
+  const r = S.settings.read, lendo = S.books.filter(b => b.status === 'lendo');
+  window._rs = { days: [...r.days], min: r.min, book: (curBook() || {}).id };
+  const draw = () => sheet(`<h2>📖 Leitura na trilha</h2><div class="small muted">Nos dias marcados, uma casinha de leitura entra na sua trilha, somando à meta do dia.</div>
+    <label class="f">Dias</label>${chips7(_rs.days, 'rsDay')}
+    <label class="f">Minutos por dia</label><div class="row"><button class="btn sm sec" onclick="_rs.min=Math.max(5,_rs.min-5);_rsDraw()">−5</button><b class="grow" style="text-align:center">${_rs.min} min</b><button class="btn sm sec" onclick="_rs.min=Math.min(180,_rs.min+5);_rsDraw()">+5</button></div>
+    ${lendo.length > 1 ? `<label class="f">Livro da trilha</label><select onchange="_rs.book=this.value">${lendo.map(b => `<option value="${b.id}" ${_rs.book === b.id ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}</select>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="closeSheet()">Cancelar</button><button class="btn grow" onclick="S.settings.read={days:_rs.days,min:_rs.min,book:_rs.book};save();closeSheet();render();toast('Leitura ajustada 📖')">Salvar</button></div>`);
+  window._rsDraw = draw; draw();
+}
+function rsDay(i) { const a = _rs.days; a.includes(i) ? a.splice(a.indexOf(i), 1) : a.push(i); _rsDraw(); }
+function openBook(id) {
+  const b = S.books.find(x => x.id === id); if (!b) return;
+  const cur = b.chap < b.chapters ? b.chap : -1, sel = ui.bsel != null && ui.bsel.b === id ? ui.bsel.i : cur;
+  const nodes = Array.from({ length: b.chapters }, (_, i) => ({ done: i < b.chap, frac: 0 }));
+  let tr = '<div class="trail">';
+  nodes.forEach((n, i) => {
+    const note = b.notes.find(x => x.chap === i + 1);
+    tr += nodeHtml(n, i, cur, sel, `ui.bsel={b:'${id}',i:${i}};openBook('${id}')`, '📖', note && note.name ? `${i + 1}. ${esc(note.name)}` : `Capítulo ${i + 1}`);
+    if (i === sel) tr += bubble(n.done ? `<b>Capítulo ${i + 1}${note && note.name ? ': ' + esc(note.name) : ''}</b>${note && note.text ? `<div class="evo">${esc(note.text)}</div>` : '<div class="small muted">Sem anotação.</div>'}${note && note.tid && topic(note.tid) ? `<button class="btn sec block" style="margin-top:8px" onclick="closeSheet();startRonda(['${note.tid}'])">🩺 Visitar na ronda</button>` : ''}`
+      : i === cur ? `<b>Capítulo ${i + 1}</b><div class="row" style="margin-top:8px"><button class="btn grow" onclick="readNow('${id}')">Ler agora</button><button class="btn sec grow" onclick="openChapter('${id}')">Terminei ✓</button></div>`
+      : `<b>Capítulo ${i + 1}</b><div class="small muted">Vem depois do capítulo ${cur + 1}.</div>`);
+  });
+  tr += nodeHtml({ done: b.status === 'lido', frac: 0 }, b.chapters, cur < 0 ? b.chapters : cur, -1, `toast('${b.status === 'lido' ? 'Livro concluído! 🏆' : 'Termine todos os capítulos para ganhar o troféu'}')`, '🏆', 'Fim do livro') + '</div>';
+  sheet(`<div class="row between"><button class="btn ghost sm" onclick="ui.bsel=null;closeSheet();render()">‹ Estante</button><button class="btn ghost sm" onclick="openBookForm('${id}')">✏️ Editar</button></div>
+    <div class="unit"><div class="tiny" style="opacity:.8">${b.status === 'lido' ? 'LIDO' : b.status === 'quero' ? 'QUERO LER' : 'LENDO AGORA'}</div><div style="font-weight:800;font-size:18px">${esc(b.title)}</div>${b.author ? `<div class="small">${esc(b.author)}</div>` : ''}
+      <div class="bar" style="margin-top:8px;background:rgba(255,255,255,.5)"><span style="width:${b.chap / b.chapters * 100}%;background:#5c1f39"></span></div>
+      <div class="tiny" style="margin-top:6px">cap. ${b.chap} de ${b.chapters}${b.pages ? ` · p. ${b.page || 0} de ${b.pages}` : ''}${bookPace(b) ? ' · ' + bookPace(b) : ''}</div></div>
+    ${b.status === 'quero' ? `<button class="btn block" style="margin-top:10px" onclick="startBook('${id}');openBook('${id}')">Começar a ler</button>` : ''}${tr}`);
+}
+function readNow(id) { const b = S.books.find(x => x.id === id); if (b.status !== 'lendo') { b.status = 'lendo'; b.startedAt = b.startedAt || today(); } ui.bsel = null; closeSheet(); timerStart(b.sid, null, { len: S.settings.read.min }); go('hoje'); }
+function openChapter(id) {
+  const b = S.books.find(x => x.id === id), n = b.chap + 1;
+  sheet(`<div style="text-align:center"><div style="font-size:40px">📖</div><h2>Capítulo ${n} concluído!</h2></div>
+    <label class="f">Nome do capítulo (opcional)</label><input type="text" id="ch1" placeholder="Ex.: A Revolução Agrícola">
+    ${b.pages ? `<label class="f">Em que página você parou?</label><input type="number" id="ch2" inputmode="numeric" min="0" max="${b.pages}" value="${b.page || ''}">` : ''}
+    <label class="f">O que ficou desse capítulo? 1 a 3 frases, com suas palavras</label><textarea id="ch3" style="min-height:90px" placeholder="A ideia principal, algo que te surpreendeu, uma frase marcante…"></textarea>
+    <label class="row small" style="margin-top:8px"><input type="checkbox" id="ch4" checked style="width:auto"> Levar para a Ronda (para não esquecer o que leu)</label>
+    <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="openBook('${id}')">Voltar</button><button class="btn grow" id="chok">Salvar</button></div>`);
+  document.getElementById('chok').onclick = () => {
+    const name = document.getElementById('ch1').value.trim(), pg = document.getElementById('ch2'), text = document.getElementById('ch3').value.trim();
+    const note = { chap: n, d: today(), name, text, tid: null };
+    if (text && document.getElementById('ch4').checked) {
+      const t = { id: uid(), subjectId: b.sid, name: `${b.title}, cap. ${n}${name ? ': ' + name : ''}`, subtopics: [], done: true, doneAt: today(), createdAt: today() };
+      S.topics.push(t); S.cards.push(makeCard(b.sid, t.id, `📖 ${b.title}, cap. ${n}${name ? ` (${name})` : ''}: o que você lembra deste capítulo?`, text)); note.tid = t.id;
+    }
+    b.notes.push(note); b.chap = n; if (pg && pg.value) b.page = Math.min(b.pages, +pg.value);
+    if (b.chap >= b.chapters) { b.status = 'lido'; b.finishedAt = today(); if (b.pages) b.page = b.pages; }
+    ui.bsel = null; save();
+    if (b.status === 'lido') { sheet(`<div style="text-align:center"><div style="font-size:56px">🏆</div><h2>Você terminou “${esc(b.title)}”!</h2><p class="muted">${S.books.filter(x => x.status === 'lido' && (x.finishedAt || '').startsWith(today().slice(0, 4))).length}º livro de ${today().slice(0, 4)}.</p></div><button class="btn block" onclick="closeSheet();render()">Fechar</button>`); render(); }
+    else { toast(`Capítulo ${n} ✓`); openBook(id); render(); }
+  };
+}
+
+/* Trilhas livres */
+function trilhasCard() {
+  const l = S.subjects.filter(s => !s.hidden && s.cat === 'extra');
+  return `<div class="card"><div class="row between"><h2 style="margin:0">✨ Trilhas livres</h2><button class="btn sm" onclick="openFree()">+ Nova</button></div>
+    <div class="small muted" style="margin-top:4px">Idioma, arte, finanças, um curso… Cada trilha entra no seu dia só nos dias que você escolher.</div>
+    ${l.map(s => { const ts = S.topics.filter(t => t.subjectId === s.id), dn = ts.filter(t => t.done).length;
+      return `<div class="bookc" onclick="openFree('${s.id}')"><div class="row between"><b>${esc(sName(s))}</b><span class="muted">›</span></div>
+        <div class="tiny muted" style="margin:4px 0">${s.active === false ? 'pausada' : s.days && s.days.length ? `${fmtDays(s.days)} · ${s.min || 30} min` : 'no rodízio das matérias'} · ${dn}/${ts.length} lições · ${AREA[areaOf(s)]}</div>
+        ${ts.length ? chain({ chapters: ts.length, chap: dn }) : ''}</div>`; }).join('') || ''}</div>`;
+}
+function openFree(id) {
+  const s = id ? subj(id) : null;
+  window._fr = { days: s && s.days ? [...s.days] : [], min: s ? s.min || 30 : 30, area: s ? (s.area || 'world') : 'world' };
+  const draw = () => sheet(`<h2>${s ? 'Editar trilha' : '✨ Nova trilha livre'}</h2>
+    <label class="f">Nome</label><input type="text" id="fr1" value="${esc(s ? s.short || s.name : '')}" placeholder="Ex.: 🇬🇧 Inglês">
+    <label class="f">Em quais dias entra na trilha do dia?</label>${chips7(_fr.days, 'frDay')}
+    <div class="tiny muted" style="margin-top:4px">${_fr.days.length ? '' : 'Sem dias marcados, ela entra no rodízio normal das matérias.'}</div>
+    <label class="f">Minutos nesses dias</label><div class="row"><button class="btn sm sec" onclick="_fr.min=Math.max(10,_fr.min-10);_frSync()">−10</button><b class="grow" style="text-align:center">${_fr.min} min</b><button class="btn sm sec" onclick="_fr.min=Math.min(240,_fr.min+10);_frSync()">+10</button></div>
+    <label class="f">Conta como</label><div class="seg">${[['world', '🌍 Mundo'], ['med', '🩺 Medicina']].map(([k, l]) => `<button class="${_fr.area === k ? 'on' : ''}" onclick="_fr.area='${k}';_frSync()">${l}</button>`).join('')}</div>
+    <div class="tiny muted" style="margin-top:4px">Ex.: uma liga acadêmica ou a instrumentação contam como Medicina na Roda do conhecimento.</div>
+    <label class="f">${s ? 'Adicionar lições' : 'Lições'} (uma por linha, opcional)</label><textarea id="fr2" style="min-height:80px" placeholder="Ex.:\nPresent perfect\nPhrasal verbs\nListening: TED Talk"></textarea>
+    <div class="row wrap" style="margin-top:14px;gap:6px">${s ? `<button class="btn sm sec" onclick="toggleActive('${s.id}');closeSheet()">${s.active === false ? 'Reativar' : 'Pausar'}</button><button class="btn sm ghost" onclick="closeSheet();ui.assCat='extra';ui.open='${s.id}';go('assuntos')">Lições</button><button class="btn sm danger" onclick="closeSheet();delSubj('${s.id}')">Excluir</button>` : ''}<span class="grow"></span><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveFree('${s ? s.id : ''}')">Salvar</button></div>`);
+  window._frSync = () => { const a = document.getElementById('fr1').value, b = document.getElementById('fr2').value; draw(); document.getElementById('fr1').value = a; document.getElementById('fr2').value = b; };
+  draw();
+}
+function frDay(i) { const a = _fr.days; a.includes(i) ? a.splice(a.indexOf(i), 1) : a.push(i); _frSync(); }
+function saveFree(id) {
+  const name = document.getElementById('fr1').value.trim(); if (!name) return toast('Dê um nome para a trilha');
+  let s = id ? subj(id) : null;
+  if (!s) { s = { id: uid(), name, short: '', cat: 'extra', priority: 2, active: true, createdAt: today() }; S.subjects.push(s); }
+  s.name = name; s.short = ''; s.days = _fr.days; s.min = _fr.min; s.area = _fr.area;
+  document.getElementById('fr2').value.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => S.topics.push({ id: uid(), subjectId: s.id, name: cap1(x), subtopics: [], done: false, createdAt: today() }));
+  save(); closeSheet(); render(); toast('Trilha salva ✨');
+}
+
+/* Roda do conhecimento */
+function rodaCard(from, to, label) {
+  const tot = { med: 0, read: 0, world: 0 };
+  S.sessions.filter(x => x.date >= from && x.date <= to).forEach(x => tot[areaOf(subj(x.subjectId))] += x.minutes);
+  const T = tot.med + tot.read + tot.world, out = tot.read + tot.world, g = S.settings.balance / 100;
+  const lrn = S.learned.filter(x => x.d >= from && x.d <= to).length;
+  const need = T && out / T < g ? Math.ceil((g * T - out) / (1 - g)) : 0;
+  const col = { med: 'var(--fac)', read: 'var(--pri)', world: 'var(--ext)' };
+  const ring = T ? `conic-gradient(${col.med} 0 ${tot.med / T * 360}deg,${col.read} 0 ${(tot.med + tot.read) / T * 360}deg,${col.world} 0)` : 'var(--line)';
+  return `<div class="card"><h3>🎡 Roda do conhecimento · ${label}</h3>
+    <div class="row" style="gap:14px;align-items:center;margin-top:6px"><div class="donut" style="background:${ring}"><span>${T ? Math.round(out / T * 100) : 0}%<small>fora da<br>Medicina</small></span></div>
+    <div class="grow">${Object.keys(tot).map(k => `<div class="hbar" style="margin:5px 0"><span class="nm" style="width:auto;flex:none">${AREA[k]}</span><span class="grow"></span><span class="vl" style="width:auto">${fmtMin(tot[k])}${T ? ` <span class="muted">(${Math.round(tot[k] / T * 100)}%)</span>` : ''}</span></div>`).join('')}
+    ${lrn ? `<div class="small muted">💡 ${lrn} coisa${lrn > 1 ? 's' : ''} aprendida${lrn > 1 ? 's' : ''}</div>` : ''}</div></div>
+    <div class="small" style="margin-top:8px">${!T ? 'Nenhum estudo registrado neste período.' : need ? `Sua meta é ${S.settings.balance}% fora da Medicina: faltam ~${fmtMin(need)}.` : `✓ Meta de equilíbrio (${S.settings.balance}% fora da Medicina) alcançada.`}</div>
+    <div class="row" style="margin-top:8px;gap:6px"><span class="tiny muted grow">Meta de equilíbrio:</span>${[10, 15, 20, 30].map(v => `<button class="daychip ${S.settings.balance === v ? 'on' : ''}" onclick="S.settings.balance=${v};save();render()">${v}%</button>`).join('')}</div></div>`;
+}
+function vMundo() {
+  const t = today(), from = t.slice(0, 8) + '01', x = pd(t), to = ds(new Date(x.getFullYear(), x.getMonth() + 1, 0));
+  return `<h1>Mundo</h1><div class="muted small">Tudo o que você aprende além da Medicina.</div>
+    ${learnCard()}${estanteCard()}${trilhasCard()}${rodaCard(from, to, cap1(MESL[x.getMonth()]))}`;
 }
 
 /* ---------- calendário (.ics) ---------- */
@@ -1285,6 +1536,7 @@ function vRel() {
   ${ui.rep === 'dia' ? `<div class="stat"><div class="v">${ses.length}</div><div class="l">sessões</div></div>` : `<div class="stat"><div class="v">${metDays}/${goalDays}</div><div class="l">dias com meta cumprida</div></div>`}</div>
   ${ui.rep !== 'dia' ? `<div class="small muted" style="margin-top:6px">Você estudou em ${studiedDays} de ${days.length} dias${studiedDays ? `, média de ${fmtMin(total / studiedDays)} nos dias em que estudou` : ''}.</div>` : ''}
   ${heatmap()}
+  ${ui.rep === 'mes' ? rodaCard(from, to, label) : ''}
   ${chart}
   <div class="card"><h3>Faculdade × Extras</h3>
     <div class="hbar"><span class="nm">Faculdade</span><span class="tr"><span class="fac" style="width:${(fac / Math.max(1, fac, ext)) * 100}%"></span></span><span class="vl">${fmtMin(fac)}</span></div>
@@ -1314,7 +1566,7 @@ function tipHtml(x) {
 }
 function delSession(id) { confirmSheet('Apagar esta sessão de estudo?', 'Apagar', () => { S.sessions = S.sessions.filter(s => s.id !== id); save(); render(); }); }
 function openManual() {
-  sheet(`<h2>Registrar estudo</h2><label class="f">Assunto</label><select id="mn1">${S.subjects.map(s => `<option value="${s.id}">${esc(sName(s))}</option>`).join('')}</select>
+  sheet(`<h2>Registrar estudo</h2><label class="f">Assunto</label><select id="mn1">${S.subjects.filter(s => !s.learn).map(s => `<option value="${s.id}">${esc(sName(s))}</option>`).join('')}</select>
     <label class="f">Data</label><input type="date" id="mn2" value="${today()}"><label class="f">Duração (minutos)</label><input type="number" id="mn3" value="50" min="1" inputmode="numeric">
     <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="closeSheet()">Cancelar</button><button class="btn grow" id="mnok">Salvar</button></div>`);
   document.getElementById('mnok').onclick = () => {
@@ -1374,7 +1626,7 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.5 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.6 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
