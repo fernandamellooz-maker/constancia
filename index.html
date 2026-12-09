@@ -189,6 +189,20 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .btime{display:inline-block;font-size:12px;font-weight:800;color:var(--pri-ink);background:var(--pri-soft);border-radius:999px;padding:2px 9px;margin-bottom:6px;font-variant-numeric:tabular-nums}
 .stars{color:#e9a23b;letter-spacing:1px}
 .starbtn{border:0;background:none;font-size:30px;color:var(--line);cursor:pointer;padding:0 2px}.starbtn.on{color:#f0ad4e}
+.guide{padding-left:20px;margin:10px 0}.guide li{margin:8px 0;font-size:14px}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--lav-soft);border-radius:8px;padding:6px 8px;margin:6px 0;word-break:break-all;display:inline-block}
+.extev{background:var(--lav-soft)}
+.allday{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.adev{font-size:12px;font-weight:600;border-radius:8px;padding:3px 8px;background:var(--warn-soft)}.adev.ext{background:var(--lav-soft)}
+.tl{position:relative;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tl .hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.tl .hr span{position:absolute;left:6px;top:2px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tlev{position:absolute;border-radius:8px;padding:3px 6px;font-size:11.5px;line-height:1.2;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;border-left:3px solid}
+.tlev b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlev span{opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlev.study{background:var(--pri-soft);border-color:var(--pri-ink)}.tlev.study.done{opacity:.6}
+.tlev.ext{background:var(--lav-soft);border-color:#8f7de0;cursor:default}.tlev.app{background:var(--warn-soft);border-color:var(--warn);cursor:default}
+.nowl{position:absolute;left:40px;right:0;border-top:2px solid var(--warn)}.nowl::before{content:'';position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--warn)}
+.lg{width:12px;height:12px;border-radius:3px;display:inline-block}.lg.study{background:var(--pri)}.lg.ext{background:#b9a8f0}.lg.app{background:var(--warn-soft);border:1px solid var(--warn)}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
 a{color:var(--pri-ink)}
 </style>
@@ -261,6 +275,8 @@ if (!S.settings.read) S.settings.read = { days: [1, 2, 3, 4, 5], min: 20, book: 
 if (S.settings.balance == null) S.settings.balance = 20;
 if (!S.settings.startWd) S.settings.startWd = [0, 1, 2, 3, 4, 5, 6].map(() => S.settings.dayStart);
 if (!S.planStart) S.planStart = {};
+if (!S.ext) S.ext = { at: null, events: [] };
+if (!S.settings.ignoreCals) S.settings.ignoreCals = [];
 function save() { memo = {}; localStorage.setItem(KEY, JSON.stringify(S)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -278,9 +294,10 @@ function eventOccurs(e, d) {
   if (e.endDate) return d >= e.date && d <= e.endDate;
   return d === e.date;
 }
-const eventsOn = d => S.events.filter(e => eventOccurs(e, d)).sort((a, b) => (a.allDay ? -1 : 0) - (b.allDay ? -1 : 0) || (a.start || '').localeCompare(b.start || ''));
+const eventsOn = d => S.events.filter(e => eventOccurs(e, d)).concat(extOn(d)).sort((a, b) => (a.allDay ? -1 : 0) - (b.allDay ? -1 : 0) || (a.start || '').localeCompare(b.start || ''));
 function windowMin() { return Math.max(60, tm(S.settings.dayEnd) - tm(S.settings.dayStart)); }
 function eventBusy(e) {
+  if (e.ext && e.allDay) return 0; // feriado/aniversário do iPhone não ocupa o dia
   const w0 = tm(S.settings.dayStart), w1 = tm(S.settings.dayEnd);
   if (e.allDay) return w1 - w0;
   if (!e.start) return e.busyMin || 180;
@@ -296,7 +313,7 @@ function weekPlan(mon) {
   for (let i = 0; i < 7; i++) {
     const d = addDays(mon, i), goal = goalFor(d), evs = eventsOn(d);
     const busy = Math.min(windowMin(), evs.reduce((a, e) => a + eventBusy(e), 0));
-    const allDay = evs.some(e => e.allDay);
+    const allDay = evs.some(e => e.allDay && !e.ext);
     const capacity = allDay ? 0 : Math.floor((windowMin() - busy) * 0.55 / 15) * 15;
     const base = Math.min(goal, capacity);
     const ed = S.planEdits && S.planEdits[d];
@@ -729,6 +746,7 @@ function timerStop() {
 const ICONS = {
   hoje: '<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3v3H8z"/>',
   semana: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   assuntos: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
   cards: '<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
@@ -737,15 +755,15 @@ const ICONS = {
   relatorios: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
-const TABS = [['hoje', 'Hoje'], ['chat', 'Chat'], ['semana', 'Semana'], ['assuntos', 'Assuntos'], ['ronda', 'Ronda'], ['mundo', 'Mundo'], ['relatorios', 'Relatórios']];
+const TABS = [['hoje', 'Hoje'], ['chat', 'Chat'], ['agenda', 'Agenda'], ['assuntos', 'Assuntos'], ['ronda', 'Ronda'], ['mundo', 'Mundo'], ['relatorios', 'Relatórios']];
 let tab = 'hoje';
 const ui = { week: null, assCat: 'faculdade', rep: 'semana', repDate: null, sel: null, cardQ: '' };
-function go(t) { tab = t; render(); window.scrollTo(0, 0); if (t === 'chat') setTimeout(() => { window.scrollTo(0, document.body.scrollHeight); }, 30); }
+function go(t) { if (t === 'semana') { t = 'agenda'; ui.ag = 'semana'; } tab = t; render(); window.scrollTo(0, 0); if (t === 'chat') setTimeout(() => { window.scrollTo(0, document.body.scrollHeight); }, 30); }
 
 function render() {
   const k = rondaDone() ? 0 : rondaList().today.length;
   document.getElementById('nav').innerHTML = TABS.map(([id, l]) => `<button class="${tab === id || (tab === 'cards' && id === 'ronda') ? 'on' : ''}" onclick="go('${id}')">${svg(id)}${l}${id === 'ronda' && k ? `<span class="badge">${k}</span>` : ''}</button>`).join('');
-  const v = { hoje: vHoje, chat: vChat, semana: vSemana, assuntos: vAssuntos, cards: vCards, ronda: vRonda, mundo: vMundo, relatorios: vRel, ajustes: vAjustes }[tab] || vHoje;
+  const v = { agenda: vAgenda, hoje: vHoje, chat: vChat, semana: vSemana, assuntos: vAssuntos, cards: vCards, ronda: vRonda, mundo: vMundo, relatorios: vRel, ajustes: vAjustes }[tab] || vHoje;
   document.getElementById('app').innerHTML = v();
   if (tab === 'chat') { const c = document.getElementById('cmp'); if (c) c.focus({ preventScroll: true }); }
 }
@@ -832,7 +850,7 @@ function vSemana() {
       return `<div class="card" style="${x.date === t ? 'border-color:var(--pri-ink)' : ''}">
       <div class="row between"><h3 style="margin:0">${fmtDate(x.date)}${x.date === t ? ' · hoje' : ''}</h3><span class="small"><b>${x.target ? fmtMin(x.target) : 'livre'}</b>${x.date <= t && x.target ? ` <span class="muted">· feito ${fmtMin(st)}</span>` : ''}${x.date >= t ? ` <button class="btn sm ghost" style="padding:2px 6px" onclick="openPlanEdit('${x.date}')" aria-label="Editar plano">✏️</button>` : ''}</span></div>
       ${x.notes.map(n => `<div class="adj">${esc(n)}</div>`).join('')}
-      ${x.evs.map(e => `<div class="ev">📌 <span class="grow"><b>${esc(e.title)}</b> <span class="muted">${evTime(e)}${e.repeat ? ' · semanal' : ''}</span></span><button class="btn sm danger" onclick="delEvent('${e.id}')">Apagar</button></div>`).join('')}
+      ${x.evs.map(e => e.ext ? `<div class="ev extev">📱 <span class="grow"><b>${esc(e.title)}</b> <span class="muted">${evTime(e)} · ${esc(e.cal)}</span></span></div>` : `<div class="ev">📌 <span class="grow"><b>${esc(e.title)}</b> <span class="muted">${evTime(e)}${e.repeat ? ' · semanal' : ''}</span></span><button class="btn sm danger" onclick="delEvent('${e.id}')">Apagar</button></div>`).join('')}
       ${x.date >= t ? (() => { const tt = schedule(x.date, bl); return bl.map((b, i) => `<div class="small" style="margin-top:4px"><span class="ntime">${span(tt[i])}</span> <span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span> ${esc(sName(b.s))}</div>`).join(''); })() : ''}
       </div>`;
     }).join('')}
@@ -1211,7 +1229,7 @@ function trailToday() {
     <div class="row" style="gap:6px"><button class="btn sm" style="background:rgba(255,255,255,.55);color:#5c1f39" onclick="exportDay('${d}')" aria-label="Pôr no Calendário do iPhone">📅</button><button class="btn sm" style="background:rgba(255,255,255,.55);color:#5c1f39" onclick="openPlanEdit('${d}')">✏️ Editar</button></div></div>
     <div class="bar" style="margin-top:8px;background:rgba(255,255,255,.5)"><span style="width:${nodes.length ? done / nodes.length * 100 : 0}%;background:#5c1f39"></span></div>
     <div class="tiny" style="margin-top:6px;opacity:.85">${fmtMin(st)} de ${p.target ? fmtMin(p.target) : '—'} estudados${edited ? ' · plano ajustado por você' : ''}</div></div>`;
-  out += p.evs.map(e => `<div class="ev">📌 <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('');
+  out += p.evs.map(e => `<div class="ev${e.ext ? ' extev' : ''}">${e.ext ? '📱' : '📌'} <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('');
   if (!nodes.length) return out + `<div class="empty">${p.target === 0 ? '🌴 Hoje é dia livre. Descansar também faz parte 💗<br><button class="btn sm sec" style="margin-top:10px" onclick="openPlanEdit(\'' + d + '\')">Quero estudar mesmo assim</button>' : 'Adicione matérias em Assuntos para montar sua trilha.'}</div>`;
   out += '<div class="trail">';
   nodes.forEach((n, i) => {
@@ -1270,7 +1288,7 @@ const areaOf = s => !s ? 'world' : s.book ? 'read' : s.cat === 'faculdade' || s.
 const fmtDays = ds => ds && ds.length ? (ds.length === 7 ? 'todo dia' : [1, 2, 3, 4, 5, 6, 0].filter(i => ds.includes(i)).map(i => WDS[i].toLowerCase()).join(', ')) : 'sem dias';
 function curBook() { const l = S.books.filter(b => b.status === 'lendo'); return l.find(b => b.id === S.settings.read.book) || l[0] || null; }
 function schedFor(d) {
-  if (eventsOn(d).some(e => e.allDay)) return [];
+  if (eventsOn(d).some(e => e.allDay && !e.ext)) return [];
   const wd = pd(d).getDay(), out = [];
   S.subjects.filter(s => s.active !== false && !s.hidden && s.days && s.days.length && s.days.includes(wd)).forEach(s => out.push({ s, min: s.min || 30 }));
   const b = curBook(), r = S.settings.read;
@@ -1583,6 +1601,112 @@ function exportDay(d) {
   saveFile(`constancia-${d}.ics`, icsWrap(evs), 'text/calendar');
 }
 
+/* ---------- agenda e calendário do iPhone ----------
+   Um app da tela de início não consegue ler o Calendário do iPhone diretamente.
+   O atalho "Agenda Constância" (app Atalhos) copia os eventos dos próximos dias; o app cola e importa.
+   Eventos com horário bloqueiam o estudo; eventos de dia inteiro (feriado, aniversário) só aparecem. */
+const SHORTCUT = 'Agenda Constância';
+const extOn = d => (S.ext.events || []).filter(e => e.date === d && !S.settings.ignoreCals.includes(e.cal));
+function parseWhen(s) {
+  s = (s || '').trim(); let m;
+  if ((m = /(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T,]+(\d{1,2}):(\d{2}))?/.exec(s))) return { d: `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`, t: m[4] != null ? `${pad(+m[4])}:${m[5]}` : null };
+  if ((m = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[^\d]+(\d{1,2}):(\d{2}))?/.exec(s))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return { d: `${y}-${pad(+m[2])}-${pad(+m[1])}`, t: m[4] != null ? `${pad(+m[4])}:${m[5]}` : null }; }
+  return null;
+}
+function importAgenda(txt) {
+  const lines = (txt || '').split(/\r?\n/).map(l => l.trim()).filter(l => l.includes(';;'));
+  const out = [];
+  lines.forEach(l => {
+    const [title, a, b, all, cal] = l.split(';;').map(x => (x || '').trim());
+    const A = parseWhen(a), B = parseWhen(b) || A; if (!A) return;
+    const allDay = /^(sim|yes|true|1|verdadeiro)$/i.test(all) || (!A.t && !B.t);
+    const c = cal || 'Calendário';
+    // blocos que o próprio app mandou para o Calendário não voltam como compromisso
+    if (c === 'Constância' || /^(📘|📚|🩺|🃏)/u.test(title) || /Constância/.test(title)) return;
+    if (allDay) {
+      let last = B.d; if (B.t === '00:00' && B.d > A.d) last = addDays(B.d, -1);
+      for (let d = A.d, k = 0; d <= last && k < 60; d = addDays(d, 1), k++) out.push({ id: uid(), title: title || 'Evento', date: d, allDay: true, cal: c, ext: true });
+    } else {
+      const end = B.d > A.d ? '23:59' : (B.t || A.t);
+      out.push({ id: uid(), title: title || 'Evento', date: A.d, start: A.t, end, allDay: false, cal: c, ext: true });
+    }
+  });
+  if (!out.length) return 0;
+  S.ext = { at: Date.now(), events: out }; memo = {}; save();
+  return out.length;
+}
+function runShortcut() { S.ext.asked = Date.now(); save(); location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}`; }
+async function pasteAgenda() {
+  try {
+    const t = await navigator.clipboard.readText(), n = importAgenda(t);
+    if (n) { render(); return toast(`📱 ${n} evento${n > 1 ? 's' : ''} importado${n > 1 ? 's' : ''} do iPhone`); }
+  } catch (e) {}
+  sheet(`<h2>📋 Colar agenda</h2><div class="small muted">Não consegui ler a área de transferência. Toque e segure no campo abaixo, escolha <b>Colar</b> e depois Importar.</div>
+    <textarea id="agtx" style="margin-top:8px;min-height:120px" placeholder="Cole aqui o texto que o atalho copiou"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn sec grow" onclick="closeSheet()">Cancelar</button><button class="btn grow" onclick="const n=importAgenda(document.getElementById('agtx').value);if(!n)return toast('Não encontrei eventos nesse texto');closeSheet();render();toast('📱 '+n+' eventos importados')">Importar</button></div>`);
+}
+function shortcutGuide() {
+  sheet(`<div class="row between"><h2 style="margin:0">📱 Conectar ao Calendário</h2><button class="btn ghost sm" onclick="closeSheet()">Fechar</button></div>
+    <div class="small muted" style="margin-top:4px">Você faz isso uma vez só, em uns 5 minutos. O atalho só <b>lê</b> seus eventos e copia; ele não apaga nem muda nada no seu Calendário.</div>
+    <ol class="guide">
+      <li>Abra o app <b>Atalhos</b> → toque em <b>+</b> (novo atalho) → toque no nome lá em cima e renomeie para <b>${SHORTCUT}</b> (exatamente assim, com acento).</li>
+      <li>Busque a ação <b>Buscar Eventos de Calendário</b> e adicione. Toque em <b>Adicionar Filtro</b> e deixe: <b>Data de Início</b> · <b>está nos próximos</b> · <b>14 dias</b>.</li>
+      <li>Adicione a ação <b>Repetir com Cada</b>. Ela deve usar os <b>Eventos de Calendário</b> do passo anterior.</li>
+      <li>Dentro da repetição (entre “Repetir” e “Fim da Repetição”), adicione a ação <b>Texto</b> e monte assim, com dois ponto e vírgula entre cada parte:<div class="code">Título;;Data de Início;;Data de Término;;Dia Inteiro;;Calendário</div>
+        Para inserir cada parte: toque no campo, escolha a variável <b>Item de Repetição</b> e depois toque nela para escolher a propriedade (Título, Data de Início…).</li>
+      <li>Nas duas datas: toque na variável → <b>Formato da Data</b> → <b>Personalizado</b> → escreva <span class="code">yyyy-MM-dd HH:mm</span></li>
+      <li>Depois do “Fim da Repetição”, adicione <b>Combinar Texto</b> (usando “Resultados da Repetição”) e escolha <b>Nova Linha</b>.</li>
+      <li>Adicione <b>Copiar para Área de Transferência</b>.</li>
+      <li>Por último, adicione <b>Mostrar Notificação</b> com o texto: “Agenda copiada! Volte ao Constância”.</li>
+    </ol>
+    <div class="small"><b>Para usar:</b> aqui na Agenda, toque em <b>🔄 Sincronizar</b>. O atalho roda e copia seus eventos. Volte ao Constância e toque em <b>📋 Colar agenda</b>.</div>
+    <div class="tiny muted" style="margin-top:8px">Na primeira vez o iPhone pede permissão para o atalho acessar o Calendário: toque em Permitir. Se algo não funcionar, me conte o que apareceu que a gente ajusta.</div>`);
+}
+function exportWeekStudy() {
+  const t = today(), evs = [];
+  for (let i = 0; i < 7; i++) { const d = addDays(t, i), bl = blocksFor(d), tt = schedule(d, bl); bl.forEach((b, k) => evs.push({ uid: `blk-${d}-${k}`, start: icsDate(d, hm(tt[k].from)), dur: b.min, title: `${isBook(b.s) ? '📚' : '📘'} ${sName(b.s)}${b.next ? ' — ' + b.next.name : ''}`, desc: 'Bloco de estudo do Constância.' })); }
+  if (!evs.length) return toast('Nenhum bloco nos próximos 7 dias');
+  saveFile(`constancia-semana-${t}.ics`, icsWrap(evs), 'text/calendar');
+}
+function syncCard() {
+  const at = S.ext.at, n = (S.ext.events || []).length, cals = [...new Set((S.ext.events || []).map(e => e.cal))];
+  const old = at && Date.now() - at > 3 * 864e5;
+  return `<div class="card ${at ? '' : 'ronda'}"><div class="row between"><h3 style="margin:0">📱 Calendário do iPhone</h3><button class="btn sm ghost" onclick="shortcutGuide()">${at ? 'Como funciona' : 'Configurar'}</button></div>
+    <div class="small muted" style="margin-top:4px">${at ? `Última sincronização: ${fmtDate(ds(new Date(at)))} às ${hm(new Date(at).getHours() * 60 + new Date(at).getMinutes())} · ${n} evento${n !== 1 ? 's' : ''}${old ? ' · <b style="color:var(--warn)">vale atualizar</b>' : ''}` : 'Traga seus eventos do iPhone para cá. O app monta os horários de estudo desviando deles. Toque em Configurar para criar o atalho (uma vez só).'}</div>
+    <div class="row" style="margin-top:10px;gap:6px"><button class="btn grow" onclick="runShortcut()">🔄 Sincronizar</button><button class="btn sec grow" onclick="pasteAgenda()">📋 Colar agenda</button></div>
+    ${cals.length > 1 ? `<details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Calendários (${cals.length})</summary><div class="row wrap" style="gap:6px;margin-top:6px">${cals.map(c => `<button class="daychip ${S.settings.ignoreCals.includes(c) ? '' : 'on'}" onclick="toggleCal(${esc(JSON.stringify(c))})">${esc(c)}</button>`).join('')}</div><div class="tiny muted" style="margin-top:4px">Desmarque calendários que não devem aparecer nem atrapalhar o estudo (ex.: Aniversários).</div></details>` : ''}
+    <button class="btn ghost block sm" style="margin-top:6px" onclick="exportWeekStudy()">📅 Mandar os estudos dos próximos 7 dias para o Calendário</button></div>`;
+}
+function toggleCal(c) { const a = S.settings.ignoreCals; a.includes(c) ? a.splice(a.indexOf(c), 1) : a.push(c); memo = {}; save(); render(); }
+function dayTimeline(d) {
+  const evs = eventsOn(d), timed = evs.filter(e => !e.allDay && e.start), alld = evs.filter(e => e.allDay);
+  const bl = blocksFor(d), tt = d === today() ? timedDay(d) : null, sc = tt ? tt.blocks : bl.map((b, i) => Object.assign({ ...b }, schedule(d, bl)[i]));
+  const items = timed.map(e => { const a = tm(e.start); return { a, z: e.end && tm(e.end) > a ? tm(e.end) : a + 60, cls: e.ext ? 'ext' : 'app', t: e.title, sub: `${e.start}${e.end ? '–' + e.end : ''}${e.ext ? ' · ' + e.cal : ''}` }; });
+  const left = {};
+  sc.forEach(b => { if (left[b.s.id] == null) left[b.s.id] = subjMinOn(d, b.s.id); const fz = Math.min(b.min, left[b.s.id]); left[b.s.id] -= fz;
+    items.push({ a: b.from, z: b.to, cls: 'study' + (fz >= b.min ? ' done' : ''), t: `${fz >= b.min ? '✓ ' : ''}${isBook(b.s) ? '📚' : '📘'} ${sName(b.s)}`, sub: `${span(b)}${b.next ? ' · ' + b.next.name : ''}`, edit: true }); });
+  if (tt && tt.ronda) items.push({ a: tt.ronda.from, z: Math.max(tt.ronda.to, tt.ronda.from + 20), cls: 'study', t: '🩺 Ronda', sub: span(tt.ronda), ronda: true });
+  const h0 = Math.min(7 * 60, ...items.map(x => x.a)) / 60 | 0, h1 = Math.min(24, Math.ceil(Math.max(22 * 60, ...items.map(x => x.z)) / 60));
+  items.sort((x, y) => x.a - y.a); const lanes = [];
+  items.forEach(x => { let l = lanes.findIndex(z => z <= x.a); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = x.z; x.l = l; });
+  items.forEach(x => { x.n = Math.max(...items.filter(y => y.a < x.z && y.z > x.a).map(y => y.l)) + 1; });
+  const PX = 1.05, now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+  return `${alld.length ? `<div class="allday">${alld.map(e => `<span class="adev ${e.ext ? 'ext' : 'app'}">${esc(e.title)}</span>`).join('')}</div>` : ''}
+    <div class="tl" style="height:${(h1 - h0) * 60 * PX}px">
+    ${Array.from({ length: h1 - h0 }, (_, i) => `<div class="hr" style="top:${i * 60 * PX}px"><span>${pad(h0 + i)}:00</span></div>`).join('')}
+    ${items.map(x => `<div class="tlev ${x.cls}" style="top:${(x.a - h0 * 60) * PX}px;height:${Math.max(22, (x.z - x.a) * PX - 2)}px;left:calc(46px + (100% - 50px) * ${x.l / x.n});width:calc((100% - 50px) / ${x.n} - 3px)" ${x.edit ? `onclick="openPlanEdit('${d}')"` : x.ronda ? 'onclick="startRonda()"' : ''}><b>${esc(x.t)}</b><span>${esc(x.sub)}</span></div>`).join('')}
+    ${d === today() && nm >= h0 * 60 && nm <= h1 * 60 ? `<div class="nowl" style="top:${(nm - h0 * 60) * PX}px"></div>` : ''}</div>
+    <div class="legend"><span><i class="lg study"></i>Estudo</span><span><i class="lg ext"></i>iPhone</span><span><i class="lg app"></i>Compromisso do app</span></div>`;
+}
+function vAgenda() {
+  const v = ui.ag || 'dia', d = ui.agDate || today();
+  return `<h1>Agenda</h1>
+    <div class="seg" style="margin:10px 0">${[['dia', 'Dia'], ['semana', 'Semana']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" onclick="ui.ag='${k}';render()">${l}</button>`).join('')}</div>
+    ${v === 'dia' ? `${syncCard()}<div class="row between"><button class="btn ghost" onclick="ui.agDate='${addDays(d, -1)}';render()">‹</button><div style="text-align:center"><b>${fmtDate(d)}${d === today() ? ' · hoje' : ''}</b>${d !== today() ? `<div><button class="btn ghost sm" onclick="ui.agDate=null;render()">voltar para hoje</button></div>` : ''}</div><button class="btn ghost" onclick="ui.agDate='${addDays(d, 1)}';render()">›</button></div>
+      ${dayTimeline(d)}
+      <div class="row" style="margin-top:10px;gap:6px"><button class="btn sec grow" onclick="openPlanEdit('${d}')">✏️ Editar estudos do dia</button><button class="btn sec grow" onclick="openEvent()">+ Compromisso</button></div>` : vSemana()}`;
+}
+
 /* ---------- calendário (.ics) ---------- */
 const icsDate = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
 const icsEsc = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
@@ -1742,7 +1866,7 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.8 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.9 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
