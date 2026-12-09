@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5b4bdb">
+<meta name="theme-color" content="#fff7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f171c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,16 +15,20 @@
 <title>Constância</title>
 <style>
 :root{
-  --bg:#f6f5fb;--card:#ffffff;--text:#1d1b2e;--muted:#6b6880;--line:#e6e3f0;
-  --pri:#5b4bdb;--pri-soft:#ece9fd;--on-pri:#fff;
-  --fac:#257de0;--ext:#f47230;--ok:#15803d;--ok-soft:#dcfce7;--warn:#b91c1c;--warn-soft:#fee2e2;
-  --radius:16px;--nav-h:64px;
+  --bg:#fff7f9;--card:#ffffff;--text:#3b2832;--muted:#8c7380;--line:#f6e1e9;
+  --pri:#f7b2c8;--pri-soft:#fde7ee;--on-pri:#5c1f39;--pri-ink:#b84772;
+  --fac:#b9a8f0;--ext:#f9c29e;--ok:#3f9a6e;--ok-soft:#dcf3e6;--okfill:#9edcbc;--warn:#c2414b;--warn-soft:#fde3e4;
+  --lav-soft:#efeafd;--mint-soft:#e3f6ec;--peach-soft:#fff0e4;
+  --shadow:0 2px 14px rgba(214,120,155,.10);
+  --radius:20px;--nav-h:64px;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#121118;--card:#1c1a26;--text:#f1f0f7;--muted:#a19eb5;--line:#2e2b3d;
-  --pri:#8b7ff0;--pri-soft:#2a2550;--on-pri:#fff;
-  --fac:#338ced;--ext:#e76624;--ok:#4ade80;--ok-soft:#163323;--warn:#f87171;--warn-soft:#3b1717;
+  --bg:#1f171c;--card:#2a2026;--text:#f8edf2;--muted:#bca7b2;--line:#3b2d35;
+  --pri:#f5abc3;--pri-soft:#46293a;--on-pri:#4a1830;--pri-ink:#f7b7cc;
+  --fac:#ab9cf0;--ext:#f2b088;--ok:#8fdcb2;--ok-soft:#1e3a2b;--okfill:#7ccfa3;--warn:#f39aa1;--warn-soft:#45222a;
+  --lav-soft:#2f2840;--mint-soft:#1e3329;--peach-soft:#3a2a20;
+  --shadow:0 2px 14px rgba(0,0,0,.25);
   color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -31,16 +36,16 @@ html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-
 body{padding-top:env(safe-area-inset-top);min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 main{padding:12px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);max-width:640px;margin:0 auto}
-h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.02em}
+h1{font-size:27px;margin:6px 0 2px;letter-spacing:-.02em}
 h2{font-size:18px;margin:0 0 10px;letter-spacing:-.01em}
 h3{font-size:15px;margin:0 0 6px}
 .muted{color:var(--muted)}.small{font-size:13px}.tiny{font-size:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
 .row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 .btn{border:0;border-radius:12px;padding:10px 14px;background:var(--pri);color:var(--on-pri);font-weight:600;cursor:pointer}
-.btn.sec{background:var(--pri-soft);color:var(--pri)}
-.btn.ghost{background:transparent;color:var(--pri);padding:8px 10px}
+.btn.sec{background:var(--pri-soft);color:var(--pri-ink)}
+.btn.ghost{background:transparent;color:var(--pri-ink);padding:8px 10px}
 .btn.danger{background:var(--warn-soft);color:var(--warn)}
 .btn.sm{padding:6px 10px;font-size:14px;border-radius:10px}
 .btn.block{width:100%;display:block}
@@ -49,7 +54,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],select,tex
   width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;outline:none;font-size:16px}
 textarea{min-height:110px;resize:vertical}
 label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--pri-soft);color:var(--pri)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--pri-soft);color:var(--pri-ink)}
 .pill.fac{background:color-mix(in srgb,var(--fac) 16%,transparent);color:var(--text)}
 .pill.ext{background:color-mix(in srgb,var(--ext) 18%,transparent);color:var(--text)}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
@@ -62,14 +67,15 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .list{list-style:none;margin:0;padding:0}
 .list li{padding:9px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
-.chk{width:24px;height:24px;border-radius:8px;border:2px solid var(--pri);background:transparent;flex:none;display:grid;place-items:center;color:var(--on-pri);font-size:14px;padding:0}
-.chk.on{background:var(--pri)}
+.chk{width:24px;height:24px;border-radius:8px;border:2px solid var(--pri-ink);background:transparent;flex:none;display:grid;place-items:center;color:var(--on-pri);font-size:14px;padding:0}
+.chk.on{background:var(--pri);border-color:var(--pri)}
 .done-txt{text-decoration:line-through;color:var(--muted)}
 .timer{font-variant-numeric:tabular-nums;font-size:44px;font-weight:700;letter-spacing:-.02em;text-align:center;margin:6px 0}
 .big{font-size:28px;font-weight:700;letter-spacing:-.02em}
 .stat{flex:1;background:var(--bg);border-radius:12px;padding:10px}
 .stat .v{font-size:20px;font-weight:700}
 .stat .l{font-size:12px;color:var(--muted)}
+.pblock.done{opacity:.65}
 .pblock{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--bg);margin:6px 0}
 .ev{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--warn-soft);margin:6px 0;font-size:14px}
 .adj{font-size:12px;color:var(--muted);margin-top:2px}
@@ -78,7 +84,8 @@ nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--ca
   border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
 nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);padding:4px 0;position:relative}
 nav button svg{width:24px;height:24px}
-nav button.on{color:var(--pri);font-weight:600}
+nav button.on{color:var(--pri-ink);font-weight:600}
+nav button.on svg{background:var(--pri-soft);border-radius:10px;padding:2px 10px;width:44px;box-sizing:content-box;margin:-2px 0}
 nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;font-weight:700}
 /* chat */
 .chat{display:flex;flex-direction:column;gap:8px;padding-bottom:120px}
@@ -91,8 +98,8 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font-size:13px}
 /* modal */
-.overlay{position:fixed;inset:0;background:rgba(10,8,20,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.overlay{position:fixed;inset:0;background:rgba(60,20,40,.35);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;max-width:90%;text-align:center}
 /* flashcards */
 .fc{min-height:220px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:19px;padding:22px}
@@ -108,7 +115,7 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .col .s:last-child{border-radius:4px 4px 0 0}
 .col .s+.s{border-top:2px solid var(--card)}
 .col .goal{position:absolute;left:-1px;right:-1px;border-top:2px dashed var(--muted);opacity:.7}
-.col.sel{outline:2px solid var(--pri);outline-offset:1px;border-radius:4px}
+.col.sel{outline:2px solid var(--pri-ink);outline-offset:1px;border-radius:4px}
 .xl{display:flex;gap:2px;font-size:11px;color:var(--muted);margin-top:4px}
 .xl span{flex:1;text-align:center;overflow:hidden}
 .hbar{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:14px}
@@ -124,10 +131,23 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .sub summary{list-style:none;padding:12px;display:flex;align-items:center;gap:8px;cursor:pointer}
 .sub summary::-webkit-details-marker{display:none}
 .sub .body{padding:0 12px 12px}
-.tenbtn{width:100%;border:0;border-radius:var(--radius);padding:18px;margin:12px 0;background:linear-gradient(135deg,#6d5df0,#4a3bc4);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(74,59,196,.25)}
-.tenbtn .big{color:#fff}.tenbtn .small{opacity:.9}
+.tenbtn{width:100%;border:0;border-radius:var(--radius);padding:18px;margin:12px 0;background:linear-gradient(135deg,#f9c1d3 0%,#fcd6c4 55%,#dcd0fa 100%);color:#5c1f39;text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(232,130,165,.28)}
+.tenbtn .big{color:#5c1f39}.tenbtn .small{opacity:.85}
+.hmap{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;margin-top:10px}
+.hm{display:inline-block;aspect-ratio:1;min-width:12px;border-radius:4px;background:var(--line)}
+.hm.f{background:transparent}.hm.l1{background:color-mix(in srgb,var(--pri) 35%,var(--line))}.hm.l2{background:color-mix(in srgb,var(--pri) 65%,var(--line))}
+.hm.l3{background:var(--pri)}.hm.l4{background:var(--pri-ink)}.hm.t{outline:2px solid var(--pri-ink);outline-offset:1px}
+.legend .hm{width:12px;height:12px}
+.ronda{background:linear-gradient(160deg,var(--pri-soft),var(--card) 75%);border-color:color-mix(in srgb,var(--pri) 40%,var(--line))}
+.stbadge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.stbadge.crit{background:var(--warn-soft);color:var(--warn)}.stbadge.obs{background:var(--peach-soft);color:#a3591f}
+.stbadge.est{background:var(--mint-soft);color:var(--ok)}.stbadge.alta{background:var(--lav-soft);color:#6a55c9}
+@media (prefers-color-scheme:dark){.stbadge.obs{color:#f2b088}.stbadge.alta{color:#c3b6f7}}
+.pront{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:8px}
+.evo{background:var(--lav-soft);border-radius:12px;padding:10px;font-size:14px;white-space:pre-wrap;margin-top:4px}
+.chkrow{padding:7px 0;border-top:1px solid var(--line)}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
-a{color:var(--pri)}
+a{color:var(--pri-ink)}
 </style>
 </head>
 <body>
@@ -276,8 +296,8 @@ function dayBlocks(d, target) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const s = seq[(off + i) % seq.length];
-    const last = out[out.length - 1];
-    if (last && last.s.id === s.id) last.n++; else out.push({ s, n: 1 });
+    const same = out.find(b => b.s.id === s.id); // um bloco por assunto, somando o tempo
+    if (same) same.n++; else out.push({ s, n: 1 });
   }
   const per = target / n;
   return out.map(b => ({ s: b.s, min: Math.round(b.n * per / 5) * 5, next: pendingTopics(b.s.id)[0] }));
@@ -297,6 +317,7 @@ function grade(c, g) {
   if (g === 0) { c.reps = 0; c.lapses = (c.lapses || 0) + 1; c.ease = Math.max(1.3, c.ease - 0.2); }
   else { c.reps++; if (g === 1) c.ease = Math.max(1.3, c.ease - 0.15); if (g === 3) c.ease += 0.15; }
   c.interval = iv; c.due = addDays(today(), iv); c.last = today();
+  c.hist = [...(c.hist || []), { d: today(), g }].slice(-8);
 }
 const dueCards = () => S.cards.filter(c => c.due <= today());
 function makeCard(subjectId, topicId, front, back) {
@@ -451,7 +472,10 @@ function helpText() {
 • cancelar estágio
 
 🎯 Outros
-• meta 5h · o que estudar hoje? · semana · revisar`;
+• meta 5h · o que estudar hoje? · semana · revisar
+
+🩺 Ronda
+• ronda → visita os tópicos que você está esquecendo`;
 }
 function handle(raw) {
   const text = raw.trim(); if (!text) return;
@@ -543,6 +567,7 @@ function interpret(text) {
 
   if (/\b(hoje|o que (eu )?(devo |vou )?estudar|plano)\b/.test(n)) return { text: todaySummary(), acts: [{ label: 'Abrir Hoje', cmd: '#tab hoje' }] };
   if (/\b(semana|cronograma)\b/.test(n)) return { text: weekSummary(), acts: [{ label: 'Ver semana', cmd: '#tab semana' }] };
+  if (/\b(ronda|enfermaria|pacientes?)\b/.test(n)) { const r = rondaList().today; if (r.length) { setTimeout(() => startRonda(), 50); return { text: `🩺 Começando a ronda: ${r.length} paciente${r.length > 1 ? 's' : ''}.` }; } return { text: 'Nenhum paciente precisa de ronda agora 🎉', acts: [{ label: 'Ver enfermaria', cmd: '#tab ronda' }] }; }
   if (/\b(revis|flashcard|cards?)\b/.test(n)) { const k = dueCards().length; return { text: k ? `Você tem ${k} flashcard${k > 1 ? 's' : ''} para revisar hoje.` : 'Nenhum flashcard pendente hoje 🎉', acts: k ? [{ label: 'Revisar agora', cmd: '#review' }] : null }; }
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai)\b/.test(n)) return { text: `Oi${S.name ? ', ' + S.name : ''}! ${todaySummary()}` };
 
@@ -607,9 +632,11 @@ function todaySummary() {
   const d = today(), p = dayPlan(d), st = studiedOn(d);
   let s = `Hoje (${fmtDate(d)}): meta de ${fmtMin(p.target)}, você já estudou ${fmtMin(st)}.`;
   if (p.evs.length) s += `\nCompromissos: ${p.evs.map(e => `${e.title} (${evTime(e)})`).join(', ')}.`;
-  const bl = dayBlocks(d, Math.max(0, p.target - st));
+  // o que falta de cada assunto do plano, descontando o que já foi estudado hoje
+  const bl = dayBlocks(d, p.target).map(b => ({ ...b, min: b.min - S.sessions.filter(x => x.date === d && x.subjectId === b.s.id).reduce((a, x) => a + x.minutes, 0) })).filter(b => b.min >= 5);
   if (bl.length) s += `\n\nSugestão para o que falta:\n${bl.map(b => `• ${fmtMin(b.min)} — ${sName(b.s)}${b.next ? ': ' + b.next.name : ''}`).join('\n')}`;
-  else if (p.target === 0) s += '\nHoje é dia livre. Descansar também faz parte 💜';
+  else if (p.target > 0 && st >= p.target) s += '\n\n🎉 Meta de hoje cumprida! O que vier agora é bônus.';
+  else if (p.target === 0) s += '\nHoje é dia livre. Descansar também faz parte 💗';
   const k = dueCards().length; if (k) s += `\n\n🃏 ${k} flashcard${k > 1 ? 's' : ''} para revisar.`;
   return s;
 }
@@ -646,18 +673,19 @@ const ICONS = {
   semana: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   assuntos: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
   cards: '<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
+  ronda: '<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="10" r="2"/>',
   relatorios: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
-const TABS = [['hoje', 'Hoje'], ['chat', 'Chat'], ['semana', 'Semana'], ['assuntos', 'Assuntos'], ['cards', 'Cards'], ['relatorios', 'Relatórios']];
+const TABS = [['hoje', 'Hoje'], ['chat', 'Chat'], ['semana', 'Semana'], ['assuntos', 'Assuntos'], ['ronda', 'Ronda'], ['relatorios', 'Relatórios']];
 let tab = 'hoje';
 const ui = { week: null, assCat: 'faculdade', rep: 'semana', repDate: null, sel: null, cardQ: '' };
 function go(t) { tab = t; render(); window.scrollTo(0, 0); if (t === 'chat') setTimeout(() => { window.scrollTo(0, document.body.scrollHeight); }, 30); }
 
 function render() {
-  const k = dueCards().length;
-  document.getElementById('nav').innerHTML = TABS.map(([id, l]) => `<button class="${tab === id ? 'on' : ''}" onclick="go('${id}')">${svg(id)}${l}${id === 'cards' && k ? `<span class="badge">${k}</span>` : ''}</button>`).join('');
-  const v = { hoje: vHoje, chat: vChat, semana: vSemana, assuntos: vAssuntos, cards: vCards, relatorios: vRel, ajustes: vAjustes }[tab] || vHoje;
+  const k = rondaDone() ? 0 : rondaList().today.length;
+  document.getElementById('nav').innerHTML = TABS.map(([id, l]) => `<button class="${tab === id || (tab === 'cards' && id === 'ronda') ? 'on' : ''}" onclick="go('${id}')">${svg(id)}${l}${id === 'ronda' && k ? `<span class="badge">${k}</span>` : ''}</button>`).join('');
+  const v = { hoje: vHoje, chat: vChat, semana: vSemana, assuntos: vAssuntos, cards: vCards, ronda: vRonda, relatorios: vRel, ajustes: vAjustes }[tab] || vHoje;
   document.getElementById('app').innerHTML = v();
   if (tab === 'chat') { const c = document.getElementById('cmp'); if (c) c.focus({ preventScroll: true }); }
 }
@@ -709,22 +737,23 @@ function vHoje() {
     <button class="btn ghost" onclick="go('ajustes')" aria-label="Ajustes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     <div class="card"><div class="row between"><div><div class="muted small">Estudado hoje</div><div class="big">${fmtMin(st)} <span class="muted" style="font-size:16px;font-weight:500">de ${p.target ? fmtMin(p.target) : 'dia livre'}</span></div></div>
       <div style="text-align:right"><div class="muted small">Sequência</div><div class="big">${sk} 🔥</div></div></div>
-      <div class="bar" style="margin-top:10px"><span style="width:${pct}%;${pct >= 80 ? 'background:var(--ok)' : ''}"></span></div>
+      <div class="bar" style="margin-top:10px"><span style="width:${pct}%;${pct >= 80 ? 'background:var(--okfill)' : ''}"></span></div>
       ${p.notes.map(x => `<div class="adj">${esc(x)}</div>`).join('')}
       <div class="tiny muted" style="margin-top:6px">A sequência conta dias em que você fez pelo menos 80% da meta. Dias livres não quebram.</div></div>
     ${!S.timer && !S.brk ? tenButton() : ''}
     ${timerCard()}
-    ${k ? `<div class="card row between"><div><h3 style="margin:0">🃏 ${k} flashcard${k > 1 ? 's' : ''} para revisar</h3><div class="muted small">Leva poucos minutos e fixa muito.</div></div><button class="btn" onclick="openReview()">Revisar</button></div>` : ''}
+    ${backupNudge()}
+    ${rondaHome()}
     <div class="card"><h2>📋 Plano de hoje</h2>
       ${p.evs.map(e => `<div class="ev">📌 <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('')}
-      ${bl.length ? bl.map(b => `<div class="pblock"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span><div class="grow"><b>${esc(sName(b.s))}</b> <span class="muted small">· ${fmtMin(b.min)}</span>${b.next ? `<div class="small muted">Próximo: ${esc(b.next.name)}</div>` : `<div class="small muted">Sem tópicos pendentes — adicione pelo chat</div>`}</div>
-        <button class="btn sm sec" onclick="timerStart('${b.s.id}',${b.next ? `'${b.next.id}'` : 'null'});render()">▶</button></div>`).join('') : `<div class="empty">${p.target === 0 ? 'Hoje é dia livre. Descansar também faz parte 💜' : 'Adicione assuntos pelo chat para montar o plano.'}</div>`}
+      ${bl.length ? bl.map(b => { const fz = S.sessions.filter(x => x.date === d && x.subjectId === b.s.id).reduce((a, x) => a + x.minutes, 0), ok = fz >= b.min; return `<div class="pblock${ok ? ' done' : ''}"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span><div class="grow"><b>${esc(sName(b.s))}</b> <span class="muted small">· ${fz ? `${fmtMin(fz)} de ` : ''}${fmtMin(b.min)}${ok ? ' ✓' : ''}</span>${b.next ? `<div class="small muted">Próximo: ${esc(b.next.name)}</div>` : `<div class="small muted">Sem tópicos pendentes — adicione pelo chat</div>`}</div>
+        <button class="btn sm sec" onclick="timerStart('${b.s.id}',${b.next ? `'${b.next.id}'` : 'null'});render()" aria-label="Iniciar ${esc(sName(b.s))}">▶</button></div>`; }).join('') : `<div class="empty">${p.target === 0 ? 'Hoje é dia livre. Descansar também faz parte 💗' : 'Adicione assuntos pelo chat para montar o plano.'}</div>`}
     </div>`;
 }
 
 function vChat() {
-  if (!S.chat.length) addMsg('bot', `Oi! Eu sou o chat do Constância 💜\nMe diga o que você quer estudar ou quais compromissos tem, que eu organizo o cronograma.\n\n${helpText()}`);
-  const chips = ['só 10 minutos', 'o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
+  if (!S.chat.length) addMsg('bot', `Oi! Eu sou o chat do Constância 💗\nMe diga o que você quer estudar ou quais compromissos tem, que eu organizo o cronograma.\n\n${helpText()}`);
+  const chips = ['só 10 minutos', 'ronda', 'o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
   return `<div class="chat" id="chat">${S.chat.map((m, i) => `<div class="msg ${m.who}">${esc(m.text)}${m.acts ? `<div class="acts">${m.acts.map(a => `<button class="btn sm ${m.who === 'me' ? '' : 'sec'}" onclick="handle(${esc(JSON.stringify(a.cmd))})">${esc(a.label)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
   <div class="composer"><div class="inner"><div class="chips">${chips.map(c => `<button onclick="chip(${esc(JSON.stringify(c))})">${esc(c.trim())}</button>`).join('')}</div>
   <form class="row" onsubmit="event.preventDefault();const i=document.getElementById('cmp');const v=i.value;i.value='';handle(v);setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)">
@@ -741,7 +770,7 @@ function vSemana() {
     <button class="btn sec block" style="margin-top:10px" onclick="openEvent()">+ Compromisso</button>
     ${w.map(x => {
       const st = studiedOn(x.date), bl = dayBlocks(x.date, x.target);
-      return `<div class="card" style="${x.date === t ? 'border-color:var(--pri)' : ''}">
+      return `<div class="card" style="${x.date === t ? 'border-color:var(--pri-ink)' : ''}">
       <div class="row between"><h3 style="margin:0">${fmtDate(x.date)}${x.date === t ? ' · hoje' : ''}</h3><span class="small"><b>${x.target ? fmtMin(x.target) : 'livre'}</b>${x.date <= t && x.target ? ` <span class="muted">· feito ${fmtMin(st)}</span>` : ''}</span></div>
       ${x.notes.map(n => `<div class="adj">${esc(n)}</div>`).join('')}
       ${x.evs.map(e => `<div class="ev">📌 <span class="grow"><b>${esc(e.title)}</b> <span class="muted">${evTime(e)}${e.repeat ? ' · semanal' : ''}</span></span><button class="btn sm danger" onclick="delEvent('${e.id}')">Apagar</button></div>`).join('')}
@@ -858,7 +887,7 @@ function vCards() {
   const due = dueCards(), q = norm(ui.cardQ);
   const fil = S.cards.filter(c => !q || norm(c.front + ' ' + c.back + ' ' + sName(subj(c.subjectId))).includes(q)).sort((a, b) => a.due.localeCompare(b.due));
   const next7 = S.cards.filter(c => c.due > today() && c.due <= addDays(today(), 7)).length;
-  return `<h1>Flashcards</h1>
+  return `<div class="row"><button class="btn ghost" onclick="go('ronda')">‹ Ronda</button></div><h1>Flashcards</h1>
   <div class="row" style="margin:10px 0"><div class="stat"><div class="v">${due.length}</div><div class="l">para hoje</div></div><div class="stat"><div class="v">${next7}</div><div class="l">próx. 7 dias</div></div><div class="stat"><div class="v">${S.cards.length}</div><div class="l">no total</div></div></div>
   <button class="btn block" ${due.length ? '' : 'disabled'} onclick="openReview()">${due.length ? `Revisar agora (${due.length})` : 'Nada para revisar hoje 🎉'}</button>
   <div class="card"><h3>🔔 Lembretes no iPhone</h3><div class="small muted">O Calendário do iPhone avisa você mesmo com o app fechado.</div>
@@ -868,21 +897,22 @@ function vCards() {
   <ul class="list card">${fil.slice(0, 200).map(c => `<li class="row" onclick="editCard('${c.id}')" style="cursor:pointer"><span class="dot ${(subj(c.subjectId) || {}).cat === 'extra' ? 'ext' : 'fac'}"></span><div class="grow"><div class="small">${esc(c.front)}</div><div class="tiny muted">${esc(sName(subj(c.subjectId)))} · revisão ${c.due <= today() ? '<b>hoje</b>' : fmtDM(c.due)}</div></div></li>`).join('') || '<li class="empty">Seus flashcards aparecem aqui quando você concluir um tópico.</li>'}</ul>`;
 }
 let rv = null;
-function openReview() {
-  const q = dueCards().sort(() => Math.random() - .5);
-  if (!q.length) return toast('Nada para revisar hoje 🎉');
-  rv = { q, i: 0, show: false, ok: 0 }; drawReview();
+function openReview(list, done) {
+  const q = (list || dueCards()).sort(() => Math.random() - .5);
+  if (!q.length) return done ? done() : toast('Nada para revisar hoje 🎉');
+  rv = { q, i: 0, show: false, ok: 0, done }; drawReview();
 }
 function drawReview() {
-  if (rv.i >= rv.q.length) { const n = rv.q.length; rv = null; save(); closeSheet(); render(); toast(`Revisão concluída: ${n} card${n > 1 ? 's' : ''} 💪`); return; }
+  if (rv.i >= rv.q.length && rv.done) { const f = rv.done; rv = null; memo = {}; save(); return f(); }
+  if (rv.i >= rv.q.length) { const n = rv.q.length; rv = null; memo = {}; save(); closeSheet(); render(); toast(`Revisão concluída: ${n} card${n > 1 ? 's' : ''} 💪`); return; }
   const c = rv.q[rv.i], s = subj(c.subjectId), t = topic(c.topicId);
-  sheet(`<div class="row between"><span class="muted small">${rv.i + 1} de ${rv.q.length}</span><button class="btn ghost sm" onclick="rv=null;save();closeSheet();render()">Fechar</button></div>
+  sheet(`<div class="row between"><span class="muted small">${rv.i + 1} de ${rv.q.length}</span><button class="btn ghost sm" onclick="rv=null;rd=null;memo={};save();closeSheet();render()">Fechar</button></div>
     <div class="fc"><div class="muted tiny">${esc(sName(s))}${t ? ' · ' + esc(t.name) : ''}</div><div style="margin-top:8px">${esc(c.front)}</div>
     ${rv.show ? `<div class="back">${c.back ? esc(c.back) : '<span class="muted small">Este card não tem resposta escrita. Confira no seu material se você lembrou certo e, se quiser, edite o card para guardar a resposta.</span>'}</div>` : ''}</div>
     ${rv.show ? `<div class="grades">
       <button style="background:var(--warn-soft);color:var(--warn)" onclick="rate(0)">Errei<small>${preview(c, 0)}d</small></button>
       <button style="background:var(--line)" onclick="rate(1)">Difícil<small>${preview(c, 1)}d</small></button>
-      <button style="background:var(--pri-soft);color:var(--pri)" onclick="rate(2)">Bom<small>${preview(c, 2)}d</small></button>
+      <button style="background:var(--pri-soft);color:var(--pri-ink)" onclick="rate(2)">Bom<small>${preview(c, 2)}d</small></button>
       <button style="background:var(--ok-soft);color:var(--ok)" onclick="rate(3)">Fácil<small>${preview(c, 3)}d</small></button></div>
       <button class="btn ghost block small" onclick="editCard('${c.id}',true)">Editar este card</button>`
       : `<div class="small muted" style="text-align:center;margin-bottom:10px">Tente responder em voz alta ou de cabeça antes de virar.</div><button class="btn block" onclick="rv.show=true;drawReview()">Mostrar resposta</button>`}`);
@@ -904,6 +934,142 @@ function editCard(id, fromReview) {
     save(); back();
   };
   if (c) document.getElementById('ecdel').onclick = () => { S.cards = S.cards.filter(x => x.id !== c.id); if (rv) { rv.q.splice(rv.i, 1); } save(); back(); };
+}
+
+/* ---------- a ronda ----------
+   O diferencial do Constância: cada tópico estudado vira um paciente da sua enfermaria.
+   O estado dele (crítico, em observação, estável, alta) vem do que você realmente lembra:
+   erros nos flashcards, cards atrasados e a última "evolução" (explicar sem consultar).
+   Todo dia você faz uma ronda curta pelos pacientes que precisam de atenção. */
+const RONDA_MAX = 6; // pacientes por dia: ronda curta para ser sustentável
+const ST = {
+  crit: { l: 'Crítico', e: '🔴', c: 'crit' }, obs: { l: 'Em observação', e: '🟡', c: 'obs' },
+  est: { l: 'Estável', e: '🟢', c: 'est' }, alta: { l: 'Alta', e: '🏅', c: 'alta' },
+};
+function patient(t) {
+  const d = today(), cards = S.cards.filter(c => c.topicId === t.id);
+  const due = cards.filter(c => c.due <= d);
+  const over = due.reduce((a, c) => Math.max(a, diffDays(c.due, d)), 0);
+  const hist = cards.flatMap(c => (c.hist || []).map(h => ({ ...h, c: c.id }))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 6);
+  const errs = hist.filter(h => h.g === 0).length, err = hist.length >= 3 ? errs / hist.length : 0;
+  const evo = (t.evos || [])[t.evos ? t.evos.length - 1 : 0];
+  const rec = evo && evo.rec != null ? evo.rec : 1;
+  const contacts = [t.doneAt, evo && evo.d, ...cards.map(c => c.last)].filter(Boolean).sort();
+  const last = contacts[contacts.length - 1] || t.doneAt || d, since = diffDays(last, d);
+  const why = [];
+  if (errs && hist.length >= 3) why.push(`errou ${errs} dos últimos ${hist.length} cards`);
+  if (over >= 1) why.push(`${due.length} card${due.length > 1 ? 's' : ''} atrasado${due.length > 1 ? 's' : ''} há ${over} dia${over > 1 ? 's' : ''}`);
+  else if (due.length) why.push(`${due.length} card${due.length > 1 ? 's' : ''} para hoje`);
+  if (evo && evo.rec != null && rec < 0.8) why.push(`na última evolução lembrou ${Math.round(rec * 100)}%`);
+  if (!cards.length && since >= 14) why.push(`${since} dias sem contato`);
+  let st = 'est';
+  if (over >= 3 || err >= 0.4 || rec < 0.5) st = 'crit';
+  else if (due.length || err >= 0.2 || rec < 0.8 || (!cards.length && since >= 14)) st = 'obs';
+  else if (cards.length && cards.every(c => c.interval >= 30)) st = 'alta';
+  const next = cards.length ? cards.map(c => c.due).sort()[0] : null;
+  if (st === 'est' && next) why.push(`próxima revisão ${diffDays(d, next) === 1 ? 'amanhã' : 'em ' + diffDays(d, next) + ' dias'}`);
+  if (st === 'alta') why.push('todos os cards com intervalo de 30+ dias');
+  const ex = [...new Set([...due, ...cards.filter(c => (c.hist || []).slice(-1)[0]?.g === 0)])].slice(0, 8);
+  return { t, s: subj(t.subjectId), cards, due, over, err, rec, since, st, why, ex, rank: { crit: 0, obs: 1, est: 2, alta: 3 }[st] * 1000 - over * 10 - err * 5 };
+}
+const patients = () => S.topics.filter(t => t.done && subj(t.subjectId)).map(patient).sort((a, b) => a.rank - b.rank);
+function rondaList() {
+  if (memo.ronda) return memo.ronda;
+  // quem já foi visitado hoje sai da ronda do dia, mesmo que continue crítico
+  const all = patients().filter(p => (p.st === 'crit' || p.st === 'obs') && !(p.t.evos || []).some(e => e.d === today()));
+  return (memo.ronda = { all, today: all.slice(0, RONDA_MAX) });
+}
+const rondaMin = list => Math.max(5, Math.round(list.reduce((a, p) => a + 1.5 + p.ex.length * 0.4, 0)));
+const rondaDone = () => S.rondas && S.rondas[today()];
+function rondaStreak() {
+  let n = 0, d = today(); if (!S.rondas || !S.rondas[d]) d = addDays(d, -1);
+  while (S.rondas && S.rondas[d]) { n++; d = addDays(d, -1); }
+  return n;
+}
+const loose = () => dueCards().filter(c => !c.topicId || !(topic(c.topicId) || {}).done);
+function rondaHome() {
+  const r = rondaList(), pts = S.topics.filter(t => t.done).length, rs = rondaStreak(), lz = loose().length;
+  if (!pts) return lz ? `<div class="card row between"><div><h3 style="margin:0">🃏 ${lz} flashcard${lz > 1 ? 's' : ''} para revisar</h3></div><button class="btn" onclick="openReview()">Revisar</button></div>`
+    : `<div class="card ronda"><h3 style="margin:0">🩺 Sua enfermaria está vazia</h3><div class="small muted" style="margin-top:4px">Quando você concluir um tópico, ele vira paciente e passa a aparecer na ronda diária.</div></div>`;
+  if (rondaDone() && !r.today.length) return `<div class="card ronda row between"><div><h3 style="margin:0">🩺 Ronda feita hoje ✓</h3><div class="small muted">${pts} paciente${pts > 1 ? 's' : ''} na enfermaria · ${rs} dia${rs !== 1 ? 's' : ''} seguido${rs !== 1 ? 's' : ''} de ronda</div></div><button class="btn sm sec" onclick="go('ronda')">Ver</button></div>`;
+  if (!r.today.length) return `<div class="card ronda row between"><div><h3 style="margin:0">🩺 Todos os pacientes estáveis</h3><div class="small muted">Nenhum precisa de ronda hoje. ${lz ? `${lz} card${lz > 1 ? 's' : ''} avulso${lz > 1 ? 's' : ''} para revisar.` : ''}</div></div>${lz ? `<button class="btn sm" onclick="openReview(loose())">Revisar</button>` : `<button class="btn sm sec" onclick="go('ronda')">Ver</button>`}</div>`;
+  const c = r.today.filter(p => p.st === 'crit').length;
+  return `<div class="card ronda"><div class="row between"><h2 style="margin:0">🩺 Ronda de hoje</h2><span class="pill">~${rondaMin(r.today)} min</span></div>
+    <div class="small" style="margin-top:6px">${r.today.length} paciente${r.today.length > 1 ? 's' : ''}${c ? ` · <b>${c} crítico${c > 1 ? 's' : ''}</b>` : ''}${r.all.length > r.today.length ? ` <span class="muted">(+${r.all.length - r.today.length} ficam para amanhã)</span>` : ''}</div>
+    <div class="small muted" style="margin-top:2px">${r.today.slice(0, 3).map(p => `${ST[p.st].e} ${esc(p.t.name)}`).join(' · ')}${r.today.length > 3 ? ' …' : ''}</div>
+    <button class="btn block" style="margin-top:10px" onclick="startRonda()">Começar a ronda</button>
+    ${rs ? `<div class="tiny muted" style="margin-top:6px;text-align:center">${rs} dia${rs > 1 ? 's' : ''} seguido${rs > 1 ? 's' : ''} de ronda</div>` : ''}</div>`;
+}
+function vRonda() {
+  const all = patients(), r = rondaList(), by = k => all.filter(p => p.st === k), lz = loose().length;
+  const row = p => `<li class="row" style="cursor:pointer" onclick="startRonda(['${p.t.id}'])"><span class="stbadge ${ST[p.st].c}">${ST[p.st].e}</span><div class="grow"><div><b>${esc(p.t.name)}</b> <span class="muted small">· ${esc(sName(p.s))}</span></div><div class="tiny muted">${esc(p.why.join(' · ') || 'sem alterações')}</div></div><span class="muted">›</span></li>`;
+  const grp = (k, open) => { const l = by(k); return l.length ? `<details class="card" style="padding:0" ${open ? 'open' : ''}><summary class="row" style="padding:14px;list-style:none;cursor:pointer"><b class="grow">${ST[k].e} ${ST[k].l}</b><span class="pill">${l.length}</span></summary><ul class="list" style="padding:0 14px 10px">${l.map(row).join('')}</ul></details>` : ''; };
+  return `<h1>Ronda</h1><div class="muted small">Cada tópico que você estudou é um paciente. O estado dele mostra o quanto você ainda lembra.</div>
+    ${rondaHome()}
+    ${all.length ? `<div class="row" style="margin:10px 0;gap:6px">${['crit', 'obs', 'est', 'alta'].map(k => `<div class="stat"><div class="v">${by(k).length}</div><div class="l">${ST[k].e} ${ST[k].l}</div></div>`).join('')}</div>` : ''}
+    ${grp('crit', true)}${grp('obs', true)}${grp('est', false)}${grp('alta', false)}
+    ${all.length ? '<div class="tiny muted">Toque num paciente para visitá-lo fora da ronda.</div>' : ''}
+    <details class="card"><summary style="cursor:pointer;list-style:none"><b>ℹ️ Como o estado é calculado</b></summary><div class="small muted" style="margin-top:8px">
+      🔴 <b>Crítico</b>: cards atrasados há 3+ dias, ou errou 40%+ dos últimos cards, ou lembrou menos da metade na última evolução.<br>
+      🟡 <b>Em observação</b>: tem card para hoje, ou errou 20%+, ou lembrou menos de 80%.<br>
+      🟢 <b>Estável</b>: em dia e lembrando bem.<br>🏅 <b>Alta</b>: todos os cards já estão com intervalo de 30 dias ou mais.<br><br>
+      A <b>evolução</b> é explicar o tópico sem consultar, em voz alta ou escrevendo. É o exercício de lembrar ativamente, o que mais fixa conteúdo. Depois você confere o que lembrou contra os subtópicos que estudou.</div></details>
+    <div class="row between" style="margin-top:18px"><h2 style="margin:0">🃏 Flashcards</h2><button class="btn sm sec" onclick="go('cards')">Ver todos${lz ? ` · ${lz} avulso${lz > 1 ? 's' : ''}` : ''}</button></div>`;
+}
+let rd = null;
+function startRonda(ids) {
+  const q = ids || rondaList().today.map(p => p.t.id);
+  if (!q.length) return toast('Nenhum paciente precisa de ronda agora 🎉');
+  rd = { q, i: 0, step: 'evo', text: '', single: !!ids, seen: 0 }; drawRonda();
+}
+function rondaExit() { rd = null; memo = {}; save(); closeSheet(); render(); }
+function drawRonda() {
+  if (!rd) return;
+  if (rd.i >= rd.q.length) return rondaEnd();
+  const t = topic(rd.q[rd.i]); if (!t) { rd.i++; return drawRonda(); }
+  const p = patient(t), head = `<div class="row between"><span class="muted small">🩺 ${rd.single ? 'Visita' : `Paciente ${rd.i + 1} de ${rd.q.length}`}</span><button class="btn ghost sm" onclick="rondaExit()">Sair</button></div>
+    <div class="pront"><div class="row between"><span class="stbadge ${ST[p.st].c}">${ST[p.st].e} ${ST[p.st].l}</span><span class="tiny muted">${esc(sName(p.s))}</span></div>
+    <h2 style="margin:8px 0 2px">${esc(t.name)}</h2><div class="tiny muted">${esc(p.why.join(' · ') || 'sem alterações')}</div></div>`;
+  const prev = (t.evos || []).slice(-1)[0];
+  if (rd.step === 'evo') {
+    sheet(`${head}<h3 style="margin-top:14px">📝 Evolução</h3>
+      <div class="small">Sem consultar nada: explique <b>${esc(t.name)}</b> com suas palavras, em voz alta ou escrevendo. Pense no que você contaria a um colega.</div>
+      <textarea id="rdtx" style="margin-top:8px;min-height:120px" placeholder="Escreva aqui (opcional). Falar em voz alta também vale.">${esc(rd.text)}</textarea>
+      <button class="btn block" style="margin-top:10px" onclick="rd.text=document.getElementById('rdtx').value;rd.step='cmp';drawRonda()">Pronto, conferir</button>`);
+  } else if (rd.step === 'cmp') {
+    const subs = t.subtopics || [];
+    sheet(`${head}<h3 style="margin-top:14px">🔍 Conferir</h3>
+      ${subs.length ? `<div class="small">Do que você estudou, o que você lembrou?</div><div style="margin-top:6px">${subs.map((x, i) => `<label class="row small chkrow"><input type="checkbox" class="rdck" style="width:auto"> ${esc(x)}</label>`).join('')}</div>`
+        : `<div class="small">Quanto você lembrou?</div><div class="seg" style="margin-top:6px" id="rdseg">${[['0.3', 'Pouco'], ['0.6', 'Uma parte'], ['1', 'Quase tudo']].map(([v, l]) => `<button data-v="${v}" onclick="document.querySelectorAll('#rdseg button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${l}</button>`).join('')}</div>`}
+      ${prev && prev.text ? `<div class="tiny muted" style="margin-top:12px">Sua evolução de ${diffDays(prev.d, today()) === 0 ? 'hoje mais cedo' : `${diffDays(prev.d, today())} dia(s) atrás`}:</div><div class="evo">${esc(prev.text)}</div>` : ''}
+      <button class="btn block" style="margin-top:12px" onclick="rondaSaveEvo()">${p.ex.length ? `Examinar: ${p.ex.length} card${p.ex.length > 1 ? 's' : ''}` : 'Ver conduta'}</button>`);
+  } else if (rd.step === 'res') {
+    sheet(`${head}<div style="text-align:center;margin-top:16px"><div class="small muted">Conduta</div>
+      <div style="font-size:18px;font-weight:700;margin:6px 0">${{ crit: 'Continua crítico: volte a estudar este tópico em breve.', obs: 'Em observação: volta na ronda quando os cards vencerem.', est: 'Estável ✓', alta: 'Alta! 🏅 Esse conteúdo está bem fixado.' }[p.st]}</div>
+      ${p.st === 'crit' ? `<button class="btn sec block" style="margin-top:8px" onclick="rondaStudy('${t.id}')">⚡ Estudar ${esc(t.name)} por 10 min agora</button>` : ''}</div>
+      <button class="btn block" style="margin-top:12px" onclick="rd.i++;rd.step='evo';rd.text='';drawRonda()">${rd.i + 1 < rd.q.length ? 'Próximo paciente' : 'Encerrar ronda'}</button>`);
+  }
+}
+function rondaSaveEvo() {
+  const t = topic(rd.q[rd.i]), cks = [...document.querySelectorAll('.rdck')], on = document.querySelector('#rdseg button.on');
+  const rec = cks.length ? cks.filter(c => c.checked).length / cks.length : on ? +on.dataset.v : null;
+  t.evos = t.evos || []; t.evos.push({ d: today(), text: rd.text.trim(), rec }); if (t.evos.length > 20) t.evos = t.evos.slice(-20);
+  rd.seen++; save();
+  const ex = patient(t).ex;
+  if (ex.length) { closeSheet(); openReview(ex.sort(() => Math.random() - .5), () => { rd.step = 'res'; drawRonda(); }); }
+  else { rd.step = 'res'; drawRonda(); }
+}
+function rondaStudy(id) { const t = topic(id); rondaExit(); timerStart(t.subjectId, t.id, { ten: true }); go('hoje'); }
+function rondaEnd() {
+  const n = rd.seen, single = rd.single; rd = null;
+  if (n && !single) { S.rondas = S.rondas || {}; S.rondas[today()] = { n, at: Date.now() }; }
+  memo = {}; save();
+  const lz = loose().length, rs = rondaStreak();
+  if (single) { closeSheet(); render(); toast('Visita registrada 🩺'); return; }
+  sheet(`<div style="text-align:center"><div style="font-size:48px">🩺</div><h2>Ronda concluída!</h2>
+    <p class="muted">${n} paciente${n !== 1 ? 's' : ''} evoluído${n !== 1 ? 's' : ''} hoje.${rs > 1 ? ` São ${rs} dias seguidos de ronda.` : ''}</p></div>
+    ${lz ? `<button class="btn sec block" onclick="closeSheet();openReview(loose())">Revisar também ${lz} card${lz > 1 ? 's' : ''} avulso${lz > 1 ? 's' : ''}</button>` : ''}
+    <button class="btn block" style="margin-top:8px" onclick="closeSheet();render()">Fechar</button>`);
 }
 
 /* ---------- calendário (.ics) ---------- */
@@ -972,6 +1138,7 @@ function vRel() {
   <div class="row" style="margin-top:8px"><div class="stat"><div class="v">${fmtMin(total)}</div><div class="l">estudado</div></div><div class="stat"><div class="v">${goalTot ? Math.round(total / goalTot * 100) + '%' : '—'}</div><div class="l">da meta (${fmtMin(goalTot)})</div></div>
   ${ui.rep === 'dia' ? `<div class="stat"><div class="v">${ses.length}</div><div class="l">sessões</div></div>` : `<div class="stat"><div class="v">${metDays}/${goalDays}</div><div class="l">dias com meta cumprida</div></div>`}</div>
   ${ui.rep !== 'dia' ? `<div class="small muted" style="margin-top:6px">Você estudou em ${studiedDays} de ${days.length} dias${studiedDays ? `, média de ${fmtMin(total / studiedDays)} nos dias em que estudou` : ''}.</div>` : ''}
+  ${heatmap()}
   ${chart}
   <div class="card"><h3>Faculdade × Extras</h3>
     <div class="hbar"><span class="nm">Faculdade</span><span class="tr"><span class="fac" style="width:${(fac / Math.max(1, fac, ext)) * 100}%"></span></span><span class="vl">${fmtMin(fac)}</span></div>
@@ -979,6 +1146,20 @@ function vRel() {
   <div class="card"><h3>Por assunto</h3>${subRows.length ? subRows.map(([id, m]) => { const s = subj(id); return `<div class="hbar"><span class="nm">${esc(s ? sName(s) : 'Assunto excluído')}</span><span class="tr"><span class="${s && s.cat === 'faculdade' ? 'fac' : 'ext'}" style="width:${m / maxSub * 100}%"></span></span><span class="vl">${fmtMin(m)}</span></div>`; }).join('') : '<div class="empty">Nenhum estudo registrado neste período.</div>'}</div>
   ${ui.rep === 'dia' && ses.length ? `<div class="card"><h3>Sessões</h3><ul class="list">${ses.map(s => `<li class="row between small"><span>${esc(sName(subj(s.subjectId)))}${s.topicId && topic(s.topicId) ? ' · ' + esc(topic(s.topicId).name) : ''}</span><span>${fmtMin(s.minutes)} <button class="btn sm ghost" onclick="delSession('${s.id}')">✕</button></span></li>`).join('')}</ul></div>` : ''}
   <button class="btn ghost block" onclick="openManual()">+ Registrar estudo manualmente</button>`;
+}
+function heatmap() {
+  const t = today(), W = 15, start = addDays(mondayOf(t), -7 * (W - 1));
+  let cells = '', act = 0, goalDays = 0;
+  for (let w = 0; w < W; w++) for (let i = 0; i < 7; i++) {
+    const d = addDays(start, w * 7 + i), m = studiedOn(d), g = d <= t ? targetFor(d) : 0;
+    if (d > t) { cells += `<i class="hm f" style="grid-row:${i + 1};grid-column:${w + 1}"></i>`; continue; }
+    const r = g ? m / g : (m ? 1 : 0), lv = !m ? 0 : r < 0.4 ? 1 : r < 0.8 ? 2 : r < 1 ? 3 : 4;
+    if (m) act++; if (g) goalDays++;
+    cells += `<i class="hm l${lv}${d === t ? ' t' : ''}" style="grid-row:${i + 1};grid-column:${w + 1}" title="${fmtDM(d)}: ${fmtMin(m)}${g ? ' de ' + fmtMin(g) : ''}"></i>`;
+  }
+  return `<div class="card"><h3>🌸 Mapa da constância</h3><div class="small muted">Últimas ${W} semanas. Quanto mais rosa, mais perto da meta do dia.</div>
+    <div class="hmap">${cells}</div>
+    <div class="legend" style="align-items:center">menos <i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i> meta batida</div></div>`;
 }
 function tipHtml(x) {
   const f = S.sessions.filter(s => s.date === x), tot = f.reduce((a, s) => a + s.minutes, 0), g = targetFor(x);
@@ -1047,11 +1228,17 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.1 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.4 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
 function perAdd() { S.settings.periods.push({ id: uid(), name: 'Novo período', from: today(), to: addDays(today(), 13), goals: [...S.settings.defaultGoals] }); save(); render(); }
+function backupNudge() {
+  if (S.sessions.length < 3) return '';
+  const n = S.lastBackup ? diffDays(S.lastBackup, today()) : null;
+  if (n !== null && n < 14) return '';
+  return `<div class="card row between" style="background:var(--peach-soft)"><div class="grow"><b>💾 ${n === null ? 'Você ainda não fez backup' : `Último backup há ${n} dias`}</b><div class="small muted">Seus dados ficam só neste celular. Se ele quebrar ou for roubado, tudo se perde. Leva 10 segundos.</div></div><button class="btn sm" onclick="backup()">Fazer</button></div>`;
+}
 function backup() { S.lastBackup = today(); save(); saveFile(`constancia-backup-${today()}.json`, JSON.stringify(S), 'application/json'); render(); }
 function restore(f) {
   if (!f) return; const r = new FileReader();
@@ -1060,7 +1247,7 @@ function restore(f) {
 }
 
 /* ---------- folhas (modais) e avisos ---------- */
-function sheet(html) { document.getElementById('layer').innerHTML = `<div class="overlay" onclick="if(event.target===this&&!rv)closeSheet()"><div class="sheet">${html}</div></div>`; }
+function sheet(html) { document.getElementById('layer').innerHTML = `<div class="overlay" onclick="if(event.target===this&&!rv&&!rd)closeSheet()"><div class="sheet">${html}</div></div>`; }
 function closeSheet() { document.getElementById('layer').innerHTML = ''; }
 function confirmSheet(msg, ok, fn, cancel) {
   sheet(`<p>${msg}</p><div class="row"><button class="btn sec grow" onclick="closeSheet()">${cancel || 'Cancelar'}</button><button class="btn grow" id="cfok">${ok}</button></div>`);
