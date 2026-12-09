@@ -185,6 +185,8 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .donut{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:none}
 .donut span{width:70px;height:70px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;line-height:1.1}
 .donut small{font-size:9.5px;font-weight:500;color:var(--muted);text-align:center}
+.ntime{font-size:11.5px;font-weight:700;color:var(--pri-ink);font-variant-numeric:tabular-nums}
+.btime{display:inline-block;font-size:12px;font-weight:800;color:var(--pri-ink);background:var(--pri-soft);border-radius:999px;padding:2px 9px;margin-bottom:6px;font-variant-numeric:tabular-nums}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
 a{color:var(--pri-ink)}
 </style>
@@ -254,6 +256,8 @@ if (!S.books) S.books = [];
 if (!S.learned) S.learned = [];
 if (!S.settings.read) S.settings.read = { days: [1, 2, 3, 4, 5], min: 20, book: null };
 if (S.settings.balance == null) S.settings.balance = 20;
+if (!S.settings.startWd) S.settings.startWd = [0, 1, 2, 3, 4, 5, 6].map(() => S.settings.dayStart);
+if (!S.planStart) S.planStart = {};
 function save() { memo = {}; localStorage.setItem(KEY, JSON.stringify(S)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -685,7 +689,8 @@ function todaySummary() {
   if (p.evs.length) s += `\nCompromissos: ${p.evs.map(e => `${e.title} (${evTime(e)})`).join(', ')}.`;
   // o que falta de cada assunto do plano, descontando o que já foi estudado hoje
   const bl = blocksFor(d).map(b => ({ ...b, min: b.min - S.sessions.filter(x => x.date === d && x.subjectId === b.s.id).reduce((a, x) => a + x.minutes, 0) })).filter(b => b.min >= 5);
-  if (bl.length) s += `\n\nSugestão para o que falta:\n${bl.map(b => `• ${fmtMin(b.min)} — ${sName(b.s)}${b.next ? ': ' + b.next.name : ''}`).join('\n')}`;
+  const tt = schedule(d, blocksFor(d)), at = {}; blocksFor(d).forEach((b, i) => { if (!at[b.s.id]) at[b.s.id] = tt[i]; });
+  if (bl.length) s += `\n\nSugestão para o que falta:\n${bl.map(b => `• ${at[b.s.id] ? span(at[b.s.id]) + ' · ' : ''}${fmtMin(b.min)} — ${sName(b.s)}${b.next ? ': ' + b.next.name : ''}`).join('\n')}`;
   else if (p.target > 0 && st >= p.target) s += '\n\n🎉 Meta de hoje cumprida! O que vier agora é bônus.';
   else if (p.target === 0) s += '\nHoje é dia livre. Descansar também faz parte 💗';
   const k = dueCards().length; if (k) s += `\n\n🃏 ${k} flashcard${k > 1 ? 's' : ''} para revisar.`;
@@ -825,7 +830,7 @@ function vSemana() {
       <div class="row between"><h3 style="margin:0">${fmtDate(x.date)}${x.date === t ? ' · hoje' : ''}</h3><span class="small"><b>${x.target ? fmtMin(x.target) : 'livre'}</b>${x.date <= t && x.target ? ` <span class="muted">· feito ${fmtMin(st)}</span>` : ''}${x.date >= t ? ` <button class="btn sm ghost" style="padding:2px 6px" onclick="openPlanEdit('${x.date}')" aria-label="Editar plano">✏️</button>` : ''}</span></div>
       ${x.notes.map(n => `<div class="adj">${esc(n)}</div>`).join('')}
       ${x.evs.map(e => `<div class="ev">📌 <span class="grow"><b>${esc(e.title)}</b> <span class="muted">${evTime(e)}${e.repeat ? ' · semanal' : ''}</span></span><button class="btn sm danger" onclick="delEvent('${e.id}')">Apagar</button></div>`).join('')}
-      ${x.date >= t ? bl.map(b => `<div class="small" style="margin-top:4px"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span> ${esc(sName(b.s))} · ${fmtMin(b.min)}</div>`).join('') : ''}
+      ${x.date >= t ? (() => { const tt = schedule(x.date, bl); return bl.map((b, i) => `<div class="small" style="margin-top:4px"><span class="ntime">${span(tt[i])}</span> <span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span> ${esc(sName(b.s))}</div>`).join(''); })() : ''}
       </div>`;
     }).join('')}
     <p class="muted small">Como funciona: o app considera seu dia das ${S.settings.dayStart} às ${S.settings.dayEnd}. Quando um compromisso ocupa tempo demais para a meta caber, ela diminui nesse dia e até 20% a mais vai para os outros dias da semana, sem passar do razoável. Dias de folga (meta 0) nunca recebem estudo extra.</p>`;
@@ -1131,47 +1136,50 @@ function blocksFor(d) {
   if (!ed) return dayBlocks(d, dayPlan(d).target);
   return ed.filter(b => subj(b.sid)).map(b => {
     const t = b.tid && topic(b.tid) && !topic(b.tid).done ? topic(b.tid) : pendingTopics(b.sid)[0];
-    return { s: subj(b.sid), min: b.min, next: t, tid: b.tid || null };
+    return { s: subj(b.sid), min: b.min, next: t, tid: b.tid || null, at: b.at || null };
   });
 }
 let pe = null;
 function openPlanEdit(d) {
-  pe = { d, list: blocksFor(d).map(b => ({ sid: b.s.id, min: b.min, tid: b.tid || null })) };
+  pe = { d, start: dayStartFor(d), list: blocksFor(d).map(b => ({ sid: b.s.id, min: b.min, tid: b.tid || null, at: b.at || null })) };
   drawPE();
 }
 function drawPE() {
   const sc = (document.querySelector('.sheet') || {}).scrollTop || 0; setTimeout(() => { const e = document.querySelector('.sheet'); if (e) e.scrollTop = sc; }, 0);
-  const tot = pe.list.reduce((a, b) => a + b.min, 0), act = S.subjects.filter(s => (s.active !== false && !s.hidden) || (isBook(s) && (S.books.find(b => b.id === s.book) || {}).status === 'lendo')), auto = !(S.planEdits && S.planEdits[pe.d]);
+  const tms = schedule(pe.d, pe.list, pe.start), tot = pe.list.reduce((a, b) => a + b.min, 0), act = S.subjects.filter(s => (s.active !== false && !s.hidden) || (isBook(s) && (S.books.find(b => b.id === s.book) || {}).status === 'lendo')), auto = !(S.planEdits && S.planEdits[pe.d]);
   sheet(`<div class="row between"><h2 style="margin:0">✏️ Plano de ${pe.d === today() ? 'hoje' : fmtDate(pe.d)}</h2><button class="btn ghost sm" onclick="pe=null;closeSheet()">Cancelar</button></div>
     <div class="small muted" style="margin-top:2px">${auto ? 'Este é o plano que o app montou. Mude o que quiser.' : 'Você já ajustou este dia.'} Total: <b>${fmtMin(tot)}</b></div>
     <div class="row wrap" style="gap:6px;margin:10px 0">
       <button class="btn sm sec" onclick="peScale(.5)">🌙 Dia leve (½)</button><button class="btn sm sec" onclick="peScale(.75)">−25%</button><button class="btn sm sec" onclick="peScale(1.25)">+25%</button></div>
-    ${pe.list.map((b, i) => { const s = subj(b.sid), pend = pendingTopics(b.sid); return `<div class="perow">
+    <div class="row" style="gap:8px"><label class="small" style="white-space:nowrap">🕐 Começar o dia às</label><input type="time" value="${pe.start}" onchange="pe.start=this.value||pe.start;drawPE()" style="width:auto;flex:1"></div>
+    ${pe.list.some(b => b.at) ? `<button class="btn sm ghost" onclick="pe.list.forEach(b=>b.at=null);drawPE()">↺ Reorganizar todos os horários automaticamente</button>` : ''}
+    ${pe.list.map((b, i) => { const s = subj(b.sid), pend = pendingTopics(b.sid), x = tms[i]; return `<div class="perow">
+      <div class="row" style="margin-bottom:6px;gap:6px"><input type="time" value="${hm(x.from)}" onchange="pe.list[${i}].at=this.value||null;drawPE()" style="width:auto;padding:6px 8px" aria-label="Horário de início"><span class="small muted">até ${hm(x.to)}${b.at ? ' · 📌 fixado' : ''}</span>${x.late ? '<span class="tiny" style="color:var(--warn)">⚠ passa das ' + S.settings.dayEnd + '</span>' : ''}</div>
       <div class="row"><span class="dot ${s.cat === 'extra' ? 'ext' : 'fac'}"></span><b class="grow">${esc(sName(s))}</b>
         ${i ? `<button class="btn sm ghost" onclick="peMove(${i})" aria-label="Subir">↑</button>` : ''}<button class="btn sm danger" onclick="pe.list.splice(${i},1);drawPE()" aria-label="Remover">✕</button></div>
       <div class="row" style="margin-top:6px"><button class="btn sm sec" onclick="peMin(${i},-10)">−10</button><b class="grow" style="text-align:center">${fmtMin(b.min)}</b><button class="btn sm sec" onclick="peMin(${i},10)">+10</button></div>
       ${pend.length ? `<select style="margin-top:6px" onchange="pe.list[${i}].tid=this.value||null"><option value="">Tópico: o próximo pendente (${esc(pend[0].name)})</option>${pend.map(t => `<option value="${t.id}" ${b.tid === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}
     </div>`; }).join('') || '<div class="empty">Nenhuma matéria neste dia.</div>'}
     <div class="row" style="margin-top:10px"><select id="peadd">${act.map(s => `<option value="${s.id}">${esc(sName(s))}</option>`).join('')}</select><button class="btn sm" style="white-space:nowrap" onclick="pe.list.push({sid:document.getElementById('peadd').value,min:${S.settings.blockMin},tid:null});drawPE()">+ Adicionar</button></div>
-    <div class="row" style="margin-top:14px">${auto ? '' : `<button class="btn ghost" onclick="peReset()">↺ Voltar ao automático</button>`}<span class="grow"></span><button class="btn" onclick="peSave()">Salvar plano</button></div>`);
+    <div class="row" style="margin-top:14px">${auto ? '' : `<button class="btn ghost" onclick="peReset()">↺ Voltar ao automático</button>`}<button class="btn ghost" onclick="exportDay(pe.d)" title="Pôr no Calendário">📅</button><span class="grow"></span><button class="btn" onclick="peSave()">Salvar plano</button></div>`);
 }
 function peMin(i, n) { pe.list[i].min = Math.max(10, Math.min(600, pe.list[i].min + n)); drawPE(); }
 function peScale(f) { pe.list.forEach(b => b.min = Math.max(10, Math.round(b.min * f / 5) * 5)); drawPE(); }
 function peMove(i) { const x = pe.list.splice(i, 1)[0]; pe.list.splice(i - 1, 0, x); drawPE(); }
-function peSave() { S.planEdits = S.planEdits || {}; S.planEdits[pe.d] = pe.list; pe = null; ui.node = null; save(); closeSheet(); render(); toast('Plano salvo ✏️'); }
-function peReset() { delete S.planEdits[pe.d]; pe = null; ui.node = null; save(); closeSheet(); render(); toast('Plano automático de volta'); }
+function peSave() { S.planEdits = S.planEdits || {}; S.planEdits[pe.d] = pe.list; if (pe.start !== dayStartFor(pe.d) || S.planStart[pe.d]) S.planStart[pe.d] = pe.start; pe = null; ui.node = null; save(); closeSheet(); render(); toast('Plano salvo ✏️'); }
+function peReset() { delete S.planEdits[pe.d]; delete S.planStart[pe.d]; pe = null; ui.node = null; save(); closeSheet(); render(); toast('Plano automático de volta'); }
 
 /* ---------- trilha (tela inicial) ---------- */
 const ZZ = [0, 42, 64, 42, 0, -42, -64, -42];
 function trailNodes(d) {
-  const p = dayPlan(d), st = studiedOn(d), left = {}, nodes = [];
-  blocksFor(d).forEach(b => {
+  const p = dayPlan(d), st = studiedOn(d), left = {}, nodes = [], td = timedDay(d);
+  td.blocks.forEach(b => {
     if (left[b.s.id] == null) left[b.s.id] = subjMinOn(d, b.s.id);
     const fz = Math.min(b.min, left[b.s.id]); left[b.s.id] -= fz;
     nodes.push({ k: 'study', b, fz, done: fz >= b.min, frac: b.min ? fz / b.min : 1 });
   });
   const r = rondaList().today;
-  if (r.length || rondaDone()) nodes.push({ k: 'ronda', n: r.length, done: !r.length });
+  if (r.length || rondaDone()) nodes.push({ k: 'ronda', n: r.length, done: !r.length, t: td.ronda });
   if (nodes.length) nodes.push({ k: 'goal', done: nodes.every(n => n.done) || (p.target > 0 && st >= p.target) });
   return nodes;
 }
@@ -1197,7 +1205,7 @@ function trailToday() {
   const sel = ui.node != null && ui.node < nodes.length ? ui.node : cur;
   const edited = S.planEdits && S.planEdits[d];
   let out = `<div class="unit"><div class="row between"><div><div class="tiny" style="opacity:.8">TRILHA DE HOJE</div><div style="font-weight:800;font-size:18px">${p.target || nodes.length ? `${done} de ${nodes.length} casinhas` : 'Dia livre'}</div></div>
-    <button class="btn sm" style="background:rgba(255,255,255,.55);color:#5c1f39" onclick="openPlanEdit('${d}')">✏️ Editar</button></div>
+    <div class="row" style="gap:6px"><button class="btn sm" style="background:rgba(255,255,255,.55);color:#5c1f39" onclick="exportDay('${d}')" aria-label="Pôr no Calendário do iPhone">📅</button><button class="btn sm" style="background:rgba(255,255,255,.55);color:#5c1f39" onclick="openPlanEdit('${d}')">✏️ Editar</button></div></div>
     <div class="bar" style="margin-top:8px;background:rgba(255,255,255,.5)"><span style="width:${nodes.length ? done / nodes.length * 100 : 0}%;background:#5c1f39"></span></div>
     <div class="tiny" style="margin-top:6px;opacity:.85">${fmtMin(st)} de ${p.target ? fmtMin(p.target) : '—'} estudados${edited ? ' · plano ajustado por você' : ''}</div></div>`;
   out += p.evs.map(e => `<div class="ev">📌 <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('');
@@ -1207,19 +1215,19 @@ function trailToday() {
     let icon, label, b = '';
     if (n.k === 'study') {
       const s = n.b.s, t = n.b.next, running = S.timer && S.timer.subjectId === s.id;
-      icon = isBook(s) ? '📚' : s.cat === 'extra' ? '✨' : '📘'; label = `${esc(sName(s))}<br><span class="muted">${fmtMin(n.b.min)}</span>`;
+      icon = isBook(s) ? '📚' : s.cat === 'extra' ? '✨' : '📘'; label = `${esc(sName(s))}<br><span class="ntime">${span(n.b)}</span>`;
       const bk = isBook(s) && S.books.find(x => x.id === s.book);
-      if (i === sel && bk) b = bubble(`<b>${esc(bk.title)}</b><div class="small muted">Capítulo ${Math.min(bk.chap + 1, bk.chapters)} de ${bk.chapters}</div>
+      if (i === sel && bk) b = bubble(`<div class="btime">🕐 ${span(n.b)}</div><b>${esc(bk.title)}</b><div class="small muted">Capítulo ${Math.min(bk.chap + 1, bk.chapters)} de ${bk.chapters}</div>${whenNote(n.b, n.done)}
         <div class="small" style="margin:6px 0">${n.fz ? `${fmtMin(n.fz)} de ${fmtMin(n.b.min)} lidos` : `${fmtMin(n.b.min)} de leitura`}</div>
         ${n.done ? '<div class="small">✓ Leitura do dia feita!</div>' : running ? '<div class="small"><b>⏱️ Lendo agora</b></div>' : `<button class="btn block" onclick="readNow('${bk.id}')">Ler · ${fmtMin(n.b.min - n.fz)}</button>`}
         <button class="btn sec block sm" style="margin-top:6px" onclick="openChapter('${bk.id}')">Terminei um capítulo ✓</button>`);
-      else if (i === sel) b = bubble(`<b>${esc(sName(s))}</b>${t ? `<div class="small muted">${esc(t.name)}</div>` : '<div class="small muted">Revisão livre da matéria</div>'}
-        <div class="small" style="margin:6px 0">${n.fz ? `${fmtMin(n.fz)} de ${fmtMin(n.b.min)} feitos` : `${fmtMin(n.b.min)} de estudo`}${i > cur && cur >= 0 ? ' · pode fazer fora da ordem' : ''}</div>
+      else if (i === sel) b = bubble(`<div class="btime">🕐 ${span(n.b)}</div><b>${esc(sName(s))}</b>${t ? `<div class="small muted">${esc(t.name)}</div>` : '<div class="small muted">Revisão livre da matéria</div>'}
+        <div class="small" style="margin:6px 0">${n.fz ? `${fmtMin(n.fz)} de ${fmtMin(n.b.min)} feitos` : `${fmtMin(n.b.min)} de estudo`}${i > cur && cur >= 0 ? ' · pode fazer fora da ordem' : ''}</div>${whenNote(n.b, n.done)}
         ${n.done ? '<div class="small">✓ Casinha completa!</div>' : running ? '<div class="small"><b>⏱️ Estudando agora</b></div>' : `<button class="btn block" onclick="timerStart('${s.id}',${t ? `'${t.id}'` : 'null'});ui.node=null;render()">Começar · ${fmtMin(n.b.min - n.fz)}</button>`}`);
     } else if (n.k === 'ronda') {
-      icon = '🩺'; label = 'Ronda';
+      icon = '🩺'; label = `Ronda${n.t ? `<br><span class="ntime">${span(n.t)}</span>` : ''}`;
       const r = rondaList().today;
-      if (i === sel) b = bubble(n.done ? '<b>🩺 Ronda feita ✓</b>' : `<b>🩺 Ronda</b><div class="small muted">${n.n} paciente${n.n > 1 ? 's' : ''} · ~${rondaMin(r)} min</div><button class="btn block" style="margin-top:8px" onclick="startRonda()">Começar a ronda</button>`);
+      if (i === sel) b = bubble(n.done ? '<b>🩺 Ronda feita ✓</b>' : `${n.t ? `<div class="btime">🕐 ${span(n.t)}</div>` : ''}<b>🩺 Ronda</b><div class="small muted">${n.n} paciente${n.n > 1 ? 's' : ''} · ~${rondaMin(r)} min</div>${n.t ? whenNote(n.t, false) : ''}<button class="btn block" style="margin-top:8px" onclick="startRonda()">Começar a ronda</button>`);
     } else {
       icon = '🏆'; label = 'Meta do dia';
       if (i === sel) b = bubble(n.done ? '<b>🎉 Dia completo!</b><div class="small muted">Tudo o que vier agora é bônus.</div>' : `<b>🏆 Meta do dia</b><div class="small muted">Complete as casinhas para fechar o dia. Faltam ${fmtMin(Math.max(0, p.target - st))}.</div>`);
@@ -1469,13 +1477,57 @@ function vMundo() {
     ${learnCard()}${estanteCard()}${trilhasCard()}${rodaCard(from, to, cap1(MESL[x.getMonth()]))}`;
 }
 
+/* ---------- horários ----------
+   Cada bloco do dia ganha um horário: começa no horário de início daquele dia da semana,
+   desvia dos compromissos e deixa uma pausa entre os blocos. Você pode fixar qualquer horário no ✏️ Editar. */
+const hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const dayStartFor = d => (S.planStart && S.planStart[d]) || S.settings.startWd[pd(d).getDay()] || S.settings.dayStart;
+function busyOn(d) {
+  return eventsOn(d).filter(e => !e.allDay && e.start).map(e => { const a = tm(e.start); return [a, e.end && tm(e.end) > a ? tm(e.end) : a + 120]; });
+}
+function schedule(d, blocks, start) {
+  const busy = busyOn(d), gap = S.settings.breakMin || 10, placed = [];
+  let cur = tm(start || dayStartFor(d));
+  return blocks.map(b => {
+    let s = b.at ? tm(b.at) : cur;
+    if (!b.at) for (let k = 0, hit = true; hit && k < 50; k++) {
+      hit = false;
+      for (const [a, z] of busy.concat(placed)) if (s < z + (placed.some(p => p[1] === z) ? gap : 0) && s + b.min > a) { s = z + gap; hit = true; }
+    }
+    const e = s + b.min; placed.push([s, e]); cur = e + gap;
+    return { from: s, to: e, late: e > tm(S.settings.dayEnd) };
+  });
+}
+// blocos do dia + ronda (se houver) com horário
+function timedDay(d) {
+  const bl = blocksFor(d), r = d === today() ? rondaList().today : [];
+  const items = bl.map(b => ({ ...b })), rd = r.length && !rondaDone() ? { ronda: true, min: rondaMin(r) } : null;
+  const t = schedule(d, rd ? items.concat(rd) : items);
+  items.forEach((b, i) => Object.assign(b, t[i]));
+  return { blocks: items, ronda: rd ? Object.assign(rd, t[items.length]) : null };
+}
+const span = x => `${hm(x.from)}–${hm(x.to)}`;
+function whenNote(x, done) {
+  if (done) return '';
+  const now = new Date(), n = now.getHours() * 60 + now.getMinutes();
+  if (n >= x.from && n < x.to) return '<div class="small" style="color:var(--pri-ink);font-weight:700">⏰ É agora!</div>';
+  if (n >= x.to) return `<div class="tiny muted">Era para ${hm(x.from)}. Tudo bem: dá para fazer agora ou mudar o horário no ✏️ Editar.</div>`;
+  return '';
+}
+function exportDay(d) {
+  const t = timedDay(d), evs = t.blocks.map((b, i) => ({ uid: `blk-${d}-${i}`, start: icsDate(d, hm(b.from)), dur: b.min, title: `${isBook(b.s) ? '📚' : '📘'} ${sName(b.s)}${b.next ? ' — ' + b.next.name : ''}`, desc: 'Bloco de estudo do Constância.' }));
+  if (t.ronda) evs.push({ uid: `ronda-${d}`, start: icsDate(d, hm(t.ronda.from)), dur: t.ronda.min, title: '🩺 Ronda (Constância)', desc: 'Visitar os pacientes da enfermaria.' });
+  if (!evs.length) return toast('Nada marcado neste dia');
+  saveFile(`constancia-${d}.ics`, icsWrap(evs), 'text/calendar');
+}
+
 /* ---------- calendário (.ics) ---------- */
 const icsDate = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
 const icsEsc = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
 function icsWrap(evs) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Constancia//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    ...evs.flatMap(e => ['BEGIN:VEVENT', `UID:${e.uid}@constancia`, `DTSTAMP:${stamp}`, `DTSTART:${e.start}`, 'DURATION:PT15M', ...(e.rrule ? [`RRULE:${e.rrule}`] : []),
+    ...evs.flatMap(e => ['BEGIN:VEVENT', `UID:${e.uid}@constancia`, `DTSTAMP:${stamp}`, `DTSTART:${e.start}`, `DURATION:PT${e.dur || 15}M`, ...(e.rrule ? [`RRULE:${e.rrule}`] : []),
       `SUMMARY:${icsEsc(e.title)}`, `DESCRIPTION:${icsEsc(e.desc)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(e.title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']),
     'END:VCALENDAR'].join('\r\n');
 }
@@ -1615,6 +1667,8 @@ function vAjustes() {
     ${st.periods.map(p => `<div class="sub" style="padding:10px"><div class="row"><input type="text" value="${esc(p.name)}" onchange="perSet('${p.id}','name',this.value)"><button class="btn sm danger" onclick="perDel('${p.id}')">✕</button></div>
       <div class="row" style="margin:8px 0"><input type="date" value="${p.from}" onchange="perSet('${p.id}','from',this.value)"><span class="muted">até</span><input type="date" value="${p.to}" onchange="perSet('${p.id}','to',this.value)"></div>${goalsEditor(p.goals, p.id)}</div>`).join('')}
     <button class="btn sm sec" onclick="perAdd()">+ Novo período</button></div>
+  <div class="card"><h3>🕐 Horário de começar a estudar</h3><div class="small muted">O app monta os horários dos blocos a partir daqui, desviando dos compromissos. Em cada dia você ainda pode mudar no ✏️ Editar.</div>
+    <div class="row wrap" style="gap:6px;margin-top:8px">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label style="width:calc(25% - 5px)"><span class="tiny muted">${WDS[i]}</span><input type="time" value="${st.startWd[i]}" onchange="S.settings.startWd[${i}]=this.value||S.settings.dayStart;save();toast('Horário salvo')" style="padding:8px 4px"></label>`).join('')}</div></div>
   <div class="card"><h3>Seu dia</h3><div class="small muted">Usado para calcular quanto tempo livre sobra quando há compromissos.</div>
     <div class="row"><div class="grow"><label class="f">Começa</label><input type="time" value="${st.dayStart}" onchange="S.settings.dayStart=this.value;save()"></div><div class="grow"><label class="f">Termina</label><input type="time" value="${st.dayEnd}" onchange="S.settings.dayEnd=this.value;save()"></div></div>
     <label class="f">Duração de cada bloco de estudo (min)</label><input type="number" min="15" step="5" value="${st.blockMin}" onchange="S.settings.blockMin=Math.max(15,+this.value||50);save()">
@@ -1626,7 +1680,7 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.6 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.7 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
