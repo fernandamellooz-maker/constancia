@@ -187,6 +187,8 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .donut small{font-size:9.5px;font-weight:500;color:var(--muted);text-align:center}
 .ntime{font-size:11.5px;font-weight:700;color:var(--pri-ink);font-variant-numeric:tabular-nums}
 .btime{display:inline-block;font-size:12px;font-weight:800;color:var(--pri-ink);background:var(--pri-soft);border-radius:999px;padding:2px 9px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.stars{color:#e9a23b;letter-spacing:1px}
+.starbtn{border:0;background:none;font-size:30px;color:var(--line);cursor:pointer;padding:0 2px}.starbtn.on{color:#f0ad4e}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
 a{color:var(--pri-ink)}
 </style>
@@ -254,6 +256,7 @@ if (S.settings.sound == null) S.settings.sound = true;
 if (S.brk === undefined) S.brk = null;
 if (!S.books) S.books = [];
 if (!S.learned) S.learned = [];
+if (!S.films) S.films = [];
 if (!S.settings.read) S.settings.read = { days: [1, 2, 3, 4, 5], min: 20, book: null };
 if (S.settings.balance == null) S.settings.balance = 20;
 if (!S.settings.startWd) S.settings.startWd = [0, 1, 2, 3, 4, 5, 6].map(() => S.settings.dayStart);
@@ -1420,6 +1423,65 @@ function openChapter(id) {
   };
 }
 
+/* Filmes e séries */
+const KIND = { filme: '🎬 Filme', serie: '📺 Série', doc: '🎥 Documentário' };
+const stars = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
+function filmSubj() {
+  let s = S.subjects.find(x => x.film);
+  if (!s) { s = { id: uid(), name: 'Filmes e séries', short: '🎬 Filmes e séries', cat: 'extra', priority: 1, active: false, hidden: true, film: true, area: 'world', createdAt: today() }; S.subjects.push(s); }
+  return s;
+}
+function filmRow(f) {
+  return `<div class="lrn row" style="cursor:pointer;align-items:flex-start" onclick="openFilm('${f.id}')"><div class="grow"><div class="small"><b>${esc(f.title)}</b> <span class="muted">· ${KIND[f.kind].split(' ')[0]}${f.status === 'vendo' && f.season ? ' ' + esc(f.season) : ''}</span></div>
+    ${f.status === 'visto' ? `<div class="tiny"><span class="stars">${stars(f.rating)}</span> <span class="muted">${f.d ? fmtDM(f.d) : ''}</span></div>${f.note ? `<div class="tiny muted" style="margin-top:2px">${esc(f.note)}</div>` : ''}` : ''}</div>
+    ${f.status === 'quero' ? `<button class="btn sm sec" onclick="event.stopPropagation();openFilm('${f.id}','visto')">Vi ✓</button>` : f.status === 'vendo' ? `<button class="btn sm sec" onclick="event.stopPropagation();openFilm('${f.id}','visto')">Terminei ✓</button>` : ''}</div>`;
+}
+function filmesCard() {
+  const y = today().slice(0, 4), vendo = S.films.filter(f => f.status === 'vendo'), quero = S.films.filter(f => f.status === 'quero');
+  const vistos = S.films.filter(f => f.status === 'visto').sort((a, b) => (b.d || '').localeCompare(a.d || '')), ano = vistos.filter(f => (f.d || '').startsWith(y));
+  return `<div class="card"><div class="row between"><h2 style="margin:0">🎬 Filmes e séries</h2><button class="btn sm" onclick="openFilm()">+ Adicionar</button></div>
+    ${!S.films.length ? '<div class="small muted" style="margin-top:6px">Guarde o que você assiste, dê uma nota e anote o que ficou. Documentários podem contar na Roda do conhecimento.</div>' : ''}
+    ${vendo.length ? `<h3 style="margin-top:12px">Assistindo · ${vendo.length}</h3>${vendo.map(filmRow).join('')}` : ''}
+    ${vistos.length ? `<h3 style="margin-top:12px">Vistos · ${ano.length} em ${y}</h3>${vistos.slice(0, 4).map(filmRow).join('')}` : ''}
+    ${quero.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer"><b>Quero ver</b> <span class="muted">· ${quero.length}</span></summary>${quero.map(filmRow).join('')}</details>` : ''}
+    ${vistos.length > 4 ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer"><b>Ver todos os vistos</b> <span class="muted">· ${vistos.length}</span></summary>${vistos.slice(4).map(filmRow).join('')}</details>` : ''}</div>`;
+}
+function openFilm(id, setStatus) {
+  const f = id ? S.films.find(x => x.id === id) : null;
+  window._fm = { kind: f ? f.kind : 'filme', status: setStatus || (f ? f.status : 'visto'), rating: f ? f.rating || 0 : 0 };
+  const segb = (k, v, l) => `<button class="${_fm[k] === v ? 'on' : ''}" onclick="_fm.${k}='${v}';_fmSync()">${l}</button>`;
+  const draw = () => sheet(`<h2>${f ? 'Editar' : '🎬 Adicionar'}</h2>
+    <label class="f">Título</label><input type="text" id="fm1" value="${esc(f ? f.title : '')}" placeholder="Ex.: Uma Mente Brilhante">
+    <label class="f">Tipo</label><div class="seg">${[['filme', '🎬 Filme'], ['serie', '📺 Série'], ['doc', '🎥 Doc']].map(([k, l]) => segb('kind', k, l)).join('')}</div>
+    <label class="f">Status</label><div class="seg">${segb('status', 'quero', 'Quero ver')}${segb('status', 'vendo', 'Assistindo')}${segb('status', 'visto', 'Já vi')}</div>
+    ${_fm.status === 'vendo' && _fm.kind !== 'filme' ? `<label class="f">Onde parou (opcional)</label><input type="text" id="fm5" value="${esc(f && f.season || '')}" placeholder="Ex.: T2 E5">` : ''}
+    ${_fm.status === 'visto' ? `<label class="f">Sua nota</label><div class="row" style="gap:4px">${[1, 2, 3, 4, 5].map(n => `<button class="starbtn ${n <= _fm.rating ? 'on' : ''}" onclick="_fm.rating=${n};_fmSync()" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
+      <label class="f">Quando terminou</label><input type="date" id="fm2" value="${f && f.d ? f.d : today()}">
+      <label class="f">O que achou? O que ficou? (opcional)</label><textarea id="fm3" style="min-height:80px" placeholder="Uma ideia, uma cena, algo que aprendeu…">${esc(f && f.note || '')}</textarea>
+      ${f && f.cardId ? '' : `<label class="row small" style="margin-top:8px"><input type="checkbox" id="fm4" style="width:auto" ${_fm.kind === 'doc' ? 'checked' : ''}> Virar card para lembrar depois</label>`}
+      ${f && f.min ? '' : `<label class="row small" style="margin-top:6px"><input type="checkbox" id="fm6" style="width:auto" ${_fm.kind === 'doc' ? 'checked' : ''}> Contar o tempo na Roda do conhecimento</label><div class="row" style="gap:6px;margin-top:4px"><span class="tiny muted">Duração (min)</span><input type="number" id="fm7" min="1" inputmode="numeric" value="${_fm.kind === 'serie' ? 45 : 110}" style="width:90px;padding:6px"></div>`}` : ''}
+    <div class="row" style="margin-top:14px">${f ? `<button class="btn danger" onclick="delFilm('${f.id}')">Excluir</button>` : ''}<span class="grow"></span><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="saveFilm('${f ? f.id : ''}')">Salvar</button></div>`);
+  window._fmSync = () => { const keep = ['fm1', 'fm2', 'fm3', 'fm5'].map(k => document.getElementById(k) ? document.getElementById(k).value : null); draw(); ['fm1', 'fm2', 'fm3', 'fm5'].forEach((k, i) => { const e = document.getElementById(k); if (e && keep[i] != null) e.value = keep[i]; }); };
+  draw();
+}
+function saveFilm(id) {
+  const title = document.getElementById('fm1').value.trim(); if (!title) return toast('Escreva o título');
+  let f = id ? S.films.find(x => x.id === id) : null;
+  if (!f) { f = { id: uid(), createdAt: today() }; S.films.push(f); }
+  const v = k => document.getElementById(k) ? document.getElementById(k).value : null;
+  Object.assign(f, { title, kind: _fm.kind, status: _fm.status });
+  if (v('fm5') != null) f.season = v('fm5').trim();
+  if (_fm.status === 'visto') {
+    f.rating = _fm.rating; f.d = v('fm2') || today(); f.note = (v('fm3') || '').trim();
+    const s = filmSubj(), ck = document.getElementById('fm4'), cr = document.getElementById('fm6');
+    if (ck && ck.checked && f.note) { const c = makeCard(s.id, null, `🎬 ${title}: o que ficou desse ${KIND[f.kind].split(' ')[1].toLowerCase()}?`, f.note); c.due = addDays(today(), 3); S.cards.push(c); f.cardId = c.id; }
+    else if (f.cardId) { const c = S.cards.find(x => x.id === f.cardId); if (c) c.back = f.note; }
+    if (cr && cr.checked) { const m = parseInt(v('fm7'), 10) || 0; if (m > 0) { f.min = m; S.sessions.push({ id: uid(), subjectId: s.id, topicId: null, date: f.d, minutes: m, at: Date.now(), manual: true }); } }
+  }
+  save(); closeSheet(); render(); toast(f.status === 'visto' ? `${KIND[f.kind].split(' ')[0]} guardado${f.rating ? ' · ' + stars(f.rating) : ''}` : 'Guardado 🎬');
+}
+function delFilm(id) { const f = S.films.find(x => x.id === id); confirmSheet(`Excluir “${esc(f.title)}”?`, 'Excluir', () => { S.films = S.films.filter(x => x.id !== id); if (f.cardId) S.cards = S.cards.filter(c => c.id !== f.cardId); save(); render(); }); }
+
 /* Trilhas livres */
 function trilhasCard() {
   const l = S.subjects.filter(s => !s.hidden && s.cat === 'extra');
@@ -1474,7 +1536,7 @@ function rodaCard(from, to, label) {
 function vMundo() {
   const t = today(), from = t.slice(0, 8) + '01', x = pd(t), to = ds(new Date(x.getFullYear(), x.getMonth() + 1, 0));
   return `<h1>Mundo</h1><div class="muted small">Tudo o que você aprende além da Medicina.</div>
-    ${learnCard()}${estanteCard()}${trilhasCard()}${rodaCard(from, to, cap1(MESL[x.getMonth()]))}`;
+    ${learnCard()}${estanteCard()}${filmesCard()}${trilhasCard()}${rodaCard(from, to, cap1(MESL[x.getMonth()]))}`;
 }
 
 /* ---------- horários ----------
@@ -1680,7 +1742,7 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.7 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.8 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
