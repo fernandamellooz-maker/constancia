@@ -146,6 +146,32 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .pront{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:8px}
 .evo{background:var(--lav-soft);border-radius:12px;padding:10px;font-size:14px;white-space:pre-wrap;margin-top:4px}
 .chkrow{padding:7px 0;border-top:1px solid var(--line)}
+.chipstat{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px}
+.wstrip{display:flex;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow)}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.wd.today span{color:var(--pri-ink);font-weight:800}
+.wd i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;background:var(--line);color:var(--muted)}
+.wd i.ok{background:var(--pri);color:var(--on-pri)}.wd i.part{background:conic-gradient(var(--pri) 50%,var(--line) 0)}
+.wd i.fut{background:transparent;border:2px dashed var(--line)}.wd i.free{background:var(--mint-soft);color:var(--ok)}
+.wd.today i{outline:2px solid var(--pri-ink);outline-offset:2px}
+.unit{border-radius:20px;padding:14px 16px;margin:12px 0 4px;background:linear-gradient(135deg,#f9c1d3,#fcd6c4);color:#5c1f39;box-shadow:0 5px 0 #e9a3bb}
+.unit.fac{background:linear-gradient(135deg,#d9cdf7,#f6c8da);color:#3b2832;box-shadow:0 5px 0 #c4b3ee}
+.unit.ext{background:linear-gradient(135deg,#fcd6c4,#f9e3b8);color:#4a2d1c;box-shadow:0 5px 0 #efbf9e}
+.trail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 18px}
+.nwrap{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px}
+.nring{border-radius:50%;padding:5px;position:relative}
+.node{width:68px;height:62px;border-radius:50%;border:0;font-size:26px;display:grid;place-items:center;cursor:pointer;font-weight:900;transition:transform .1s}
+.node:active{transform:translateY(4px)}
+.node.done{background:var(--pri);color:var(--on-pri);box-shadow:0 6px 0 #df8fac}
+.node.cur{background:linear-gradient(160deg,#f7b2c8,#f49ab8);box-shadow:0 6px 0 #d97497;animation:pulse 1.8s infinite}
+.node.lock{background:var(--line);box-shadow:0 6px 0 color-mix(in srgb,var(--line) 75%,#000);filter:grayscale(.4);opacity:.85}
+.node.sel{outline:3px solid var(--pri-ink);outline-offset:4px}
+@keyframes pulse{0%,100%{box-shadow:0 6px 0 #d97497,0 0 0 0 rgba(244,154,184,.55)}50%{box-shadow:0 6px 0 #d97497,0 0 0 12px rgba(244,154,184,0)}}
+.nlabel{font-size:12px;font-weight:600;text-align:center;max-width:120px;line-height:1.25}
+.nbadge{position:absolute;top:-2px;right:-4px;font-size:14px}
+.bubble{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0 4px;width:min(100%,320px);box-shadow:var(--shadow)}
+.bubble::before{content:'';position:absolute;top:-8px;left:50%;width:14px;height:14px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.perow{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
 a{color:var(--pri-ink)}
 </style>
@@ -249,13 +275,15 @@ function weekPlan(mon) {
     const allDay = evs.some(e => e.allDay);
     const capacity = allDay ? 0 : Math.floor((windowMin() - busy) * 0.55 / 15) * 15;
     const base = Math.min(goal, capacity);
-    days.push({ date: d, goal, evs, busy, capacity, target: base, cut: goal - base, extra: 0, notes: [] });
+    const ed = S.planEdits && S.planEdits[d];
+    if (ed) days.push({ date: d, goal, evs, busy, capacity, target: ed.reduce((a, b) => a + b.min, 0), cut: 0, extra: 0, notes: ['✏️ Plano ajustado por você'], edited: true });
+    else days.push({ date: d, goal, evs, busy, capacity, target: base, cut: goal - base, extra: 0, notes: [] });
   }
   const fut = days.filter(x => x.date >= t);
   const deficit = fut.reduce((a, x) => a + x.cut, 0);
   fut.forEach(x => { if (x.cut > 0) x.notes.push(`−${fmtMin(x.cut)} por causa dos compromissos`); });
   if (deficit > 0) {
-    const rec = fut.filter(x => x.goal > 0 && x.cut === 0).map(x => ({ x, room: Math.max(0, Math.min(x.capacity - x.target, Math.round(x.goal * 0.2))) })).filter(r => r.room > 0);
+    const rec = fut.filter(x => x.goal > 0 && x.cut === 0 && !x.edited).map(x => ({ x, room: Math.max(0, Math.min(x.capacity - x.target, Math.round(x.goal * 0.2))) })).filter(r => r.room > 0);
     const R = rec.reduce((a, r) => a + r.room, 0);
     if (R > 0) rec.forEach(r => {
       const add = Math.min(r.room, Math.round(deficit * r.room / R / 5) * 5);
@@ -633,7 +661,7 @@ function todaySummary() {
   let s = `Hoje (${fmtDate(d)}): meta de ${fmtMin(p.target)}, você já estudou ${fmtMin(st)}.`;
   if (p.evs.length) s += `\nCompromissos: ${p.evs.map(e => `${e.title} (${evTime(e)})`).join(', ')}.`;
   // o que falta de cada assunto do plano, descontando o que já foi estudado hoje
-  const bl = dayBlocks(d, p.target).map(b => ({ ...b, min: b.min - S.sessions.filter(x => x.date === d && x.subjectId === b.s.id).reduce((a, x) => a + x.minutes, 0) })).filter(b => b.min >= 5);
+  const bl = blocksFor(d).map(b => ({ ...b, min: b.min - S.sessions.filter(x => x.date === d && x.subjectId === b.s.id).reduce((a, x) => a + x.minutes, 0) })).filter(b => b.min >= 5);
   if (bl.length) s += `\n\nSugestão para o que falta:\n${bl.map(b => `• ${fmtMin(b.min)} — ${sName(b.s)}${b.next ? ': ' + b.next.name : ''}`).join('\n')}`;
   else if (p.target > 0 && st >= p.target) s += '\n\n🎉 Meta de hoje cumprida! O que vier agora é bônus.';
   else if (p.target === 0) s += '\nHoje é dia livre. Descansar também faz parte 💗';
@@ -691,7 +719,7 @@ function render() {
 }
 function hello() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
 
-function timerCard() {
+function timerCard(onlyActive) {
   if (S.brk) {
     const s = S.timer && subj(S.timer.subjectId);
     return `<div class="card" style="text-align:center"><h2>☕ Pausa${S.brk.len >= 20 ? ' longa' : ''}</h2>
@@ -710,6 +738,7 @@ function timerCard() {
       <button class="btn grow" onclick="stopFlow()">Finalizar</button></div>
       <div class="tiny muted" style="text-align:center;margin-top:8px">🔔 A tela fica ligada para o alarme tocar no fim do bloco.</div></div>`;
   }
+  if (onlyActive) return '';
   const act = S.subjects.filter(s => s.active !== false);
   return `<div class="card"><h2>⏱️ Iniciar estudo</h2>
     <select id="tsub" onchange="fillTopics()">${act.map(s => `<option value="${s.id}">${esc(sName(s))}</option>`).join('')}</select>
@@ -730,26 +759,21 @@ function stopFlow() {
 }
 
 function vHoje() {
-  const d = today(), p = dayPlan(d), st = studiedOn(d), pct = p.target ? Math.min(100, Math.round(st / p.target * 100)) : 100, k = dueCards().length, sk = streak();
-  const bl = dayBlocks(d, p.target);
+  const d = today(), p = dayPlan(d), sk = streak();
   setTimeout(fillTopics, 0);
+  const tr = ui.trail || 'hoje';
   return `<div class="row between"><div><div class="muted small">${fmtDate(d)}</div><h1>${hello()}${S.name ? ', ' + esc(S.name) : ''}</h1></div>
-    <button class="btn ghost" onclick="go('ajustes')" aria-label="Ajustes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
-    <div class="card"><div class="row between"><div><div class="muted small">Estudado hoje</div><div class="big">${fmtMin(st)} <span class="muted" style="font-size:16px;font-weight:500">de ${p.target ? fmtMin(p.target) : 'dia livre'}</span></div></div>
-      <div style="text-align:right"><div class="muted small">Sequência</div><div class="big">${sk} 🔥</div></div></div>
-      <div class="bar" style="margin-top:10px"><span style="width:${pct}%;${pct >= 80 ? 'background:var(--okfill)' : ''}"></span></div>
-      ${p.notes.map(x => `<div class="adj">${esc(x)}</div>`).join('')}
-      <div class="tiny muted" style="margin-top:6px">A sequência conta dias em que você fez pelo menos 80% da meta. Dias livres não quebram.</div></div>
-    ${!S.timer && !S.brk ? tenButton() : ''}
-    ${timerCard()}
+    <button class="btn ghost" onclick="go('ajustes')" aria-label="Ajustes">${GEAR}</button></div>
+    <div class="row" style="gap:6px;margin:8px 0"><span class="chipstat">🔥 ${sk} dia${sk !== 1 ? 's' : ''}</span><span class="chipstat">⏱️ ${fmtMin(studiedOn(d))}</span>${rondaStreak() ? `<span class="chipstat">🩺 ${rondaStreak()}</span>` : ''}</div>
+    ${weekStrip()}
+    ${timerCard(true)}
+    <div class="seg" style="margin:12px 0">${[['hoje', 'Trilha de hoje'], ['materias', 'Por matéria']].map(([k, l]) => `<button class="${tr === k ? 'on' : ''}" onclick="ui.trail='${k}';render()">${l}</button>`).join('')}</div>
+    ${tr === 'hoje' ? trailToday() : trailSubjects()}
     ${backupNudge()}
-    ${rondaHome()}
-    <div class="card"><h2>📋 Plano de hoje</h2>
-      ${p.evs.map(e => `<div class="ev">📌 <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('')}
-      ${bl.length ? bl.map(b => { const fz = S.sessions.filter(x => x.date === d && x.subjectId === b.s.id).reduce((a, x) => a + x.minutes, 0), ok = fz >= b.min; return `<div class="pblock${ok ? ' done' : ''}"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span><div class="grow"><b>${esc(sName(b.s))}</b> <span class="muted small">· ${fz ? `${fmtMin(fz)} de ` : ''}${fmtMin(b.min)}${ok ? ' ✓' : ''}</span>${b.next ? `<div class="small muted">Próximo: ${esc(b.next.name)}</div>` : `<div class="small muted">Sem tópicos pendentes — adicione pelo chat</div>`}</div>
-        <button class="btn sm sec" onclick="timerStart('${b.s.id}',${b.next ? `'${b.next.id}'` : 'null'});render()" aria-label="Iniciar ${esc(sName(b.s))}">▶</button></div>`; }).join('') : `<div class="empty">${p.target === 0 ? 'Hoje é dia livre. Descansar também faz parte 💗' : 'Adicione assuntos pelo chat para montar o plano.'}</div>`}
-    </div>`;
+    ${!S.timer && !S.brk ? tenButton() : ''}
+    ${S.timer || S.brk ? '' : `<details class="card"><summary style="cursor:pointer;list-style:none"><b>⏱️ Estudar outra coisa</b> <span class="muted small">fora da trilha</span></summary>${timerCard().replace(/^<div class="card"><h2>⏱️ Iniciar estudo<\/h2>/, '<div style="margin-top:10px">')}</details>`}`;
 }
+const GEAR = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 
 function vChat() {
   if (!S.chat.length) addMsg('bot', `Oi! Eu sou o chat do Constância 💗\nMe diga o que você quer estudar ou quais compromissos tem, que eu organizo o cronograma.\n\n${helpText()}`);
@@ -769,9 +793,9 @@ function vSemana() {
     <button class="btn ghost" onclick="ui.week='${addDays(mon, 7)}';render()">›</button></div>
     <button class="btn sec block" style="margin-top:10px" onclick="openEvent()">+ Compromisso</button>
     ${w.map(x => {
-      const st = studiedOn(x.date), bl = dayBlocks(x.date, x.target);
+      const st = studiedOn(x.date), bl = blocksFor(x.date);
       return `<div class="card" style="${x.date === t ? 'border-color:var(--pri-ink)' : ''}">
-      <div class="row between"><h3 style="margin:0">${fmtDate(x.date)}${x.date === t ? ' · hoje' : ''}</h3><span class="small"><b>${x.target ? fmtMin(x.target) : 'livre'}</b>${x.date <= t && x.target ? ` <span class="muted">· feito ${fmtMin(st)}</span>` : ''}</span></div>
+      <div class="row between"><h3 style="margin:0">${fmtDate(x.date)}${x.date === t ? ' · hoje' : ''}</h3><span class="small"><b>${x.target ? fmtMin(x.target) : 'livre'}</b>${x.date <= t && x.target ? ` <span class="muted">· feito ${fmtMin(st)}</span>` : ''}${x.date >= t ? ` <button class="btn sm ghost" style="padding:2px 6px" onclick="openPlanEdit('${x.date}')" aria-label="Editar plano">✏️</button>` : ''}</span></div>
       ${x.notes.map(n => `<div class="adj">${esc(n)}</div>`).join('')}
       ${x.evs.map(e => `<div class="ev">📌 <span class="grow"><b>${esc(e.title)}</b> <span class="muted">${evTime(e)}${e.repeat ? ' · semanal' : ''}</span></span><button class="btn sm danger" onclick="delEvent('${e.id}')">Apagar</button></div>`).join('')}
       ${x.date >= t ? bl.map(b => `<div class="small" style="margin-top:4px"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span> ${esc(sName(b.s))} · ${fmtMin(b.min)}</div>`).join('') : ''}
@@ -1072,6 +1096,128 @@ function rondaEnd() {
     <button class="btn block" style="margin-top:8px" onclick="closeSheet();render()">Fechar</button>`);
 }
 
+/* ---------- plano editável ----------
+   O app monta o plano sozinho; se você editar um dia, a sua versão vale para aquele dia. */
+const subjMinOn = (d, sid) => S.sessions.filter(x => x.date === d && x.subjectId === sid).reduce((a, x) => a + x.minutes, 0);
+function blocksFor(d) {
+  const ed = S.planEdits && S.planEdits[d];
+  if (!ed) return dayBlocks(d, dayPlan(d).target);
+  return ed.filter(b => subj(b.sid)).map(b => {
+    const t = b.tid && topic(b.tid) && !topic(b.tid).done ? topic(b.tid) : pendingTopics(b.sid)[0];
+    return { s: subj(b.sid), min: b.min, next: t, tid: b.tid || null };
+  });
+}
+let pe = null;
+function openPlanEdit(d) {
+  pe = { d, list: blocksFor(d).map(b => ({ sid: b.s.id, min: b.min, tid: b.tid || null })) };
+  drawPE();
+}
+function drawPE() {
+  const sc = (document.querySelector('.sheet') || {}).scrollTop || 0; setTimeout(() => { const e = document.querySelector('.sheet'); if (e) e.scrollTop = sc; }, 0);
+  const tot = pe.list.reduce((a, b) => a + b.min, 0), act = S.subjects.filter(s => s.active !== false), auto = !(S.planEdits && S.planEdits[pe.d]);
+  sheet(`<div class="row between"><h2 style="margin:0">✏️ Plano de ${pe.d === today() ? 'hoje' : fmtDate(pe.d)}</h2><button class="btn ghost sm" onclick="pe=null;closeSheet()">Cancelar</button></div>
+    <div class="small muted" style="margin-top:2px">${auto ? 'Este é o plano que o app montou. Mude o que quiser.' : 'Você já ajustou este dia.'} Total: <b>${fmtMin(tot)}</b></div>
+    <div class="row wrap" style="gap:6px;margin:10px 0">
+      <button class="btn sm sec" onclick="peScale(.5)">🌙 Dia leve (½)</button><button class="btn sm sec" onclick="peScale(.75)">−25%</button><button class="btn sm sec" onclick="peScale(1.25)">+25%</button></div>
+    ${pe.list.map((b, i) => { const s = subj(b.sid), pend = pendingTopics(b.sid); return `<div class="perow">
+      <div class="row"><span class="dot ${s.cat === 'extra' ? 'ext' : 'fac'}"></span><b class="grow">${esc(sName(s))}</b>
+        ${i ? `<button class="btn sm ghost" onclick="peMove(${i})" aria-label="Subir">↑</button>` : ''}<button class="btn sm danger" onclick="pe.list.splice(${i},1);drawPE()" aria-label="Remover">✕</button></div>
+      <div class="row" style="margin-top:6px"><button class="btn sm sec" onclick="peMin(${i},-10)">−10</button><b class="grow" style="text-align:center">${fmtMin(b.min)}</b><button class="btn sm sec" onclick="peMin(${i},10)">+10</button></div>
+      ${pend.length ? `<select style="margin-top:6px" onchange="pe.list[${i}].tid=this.value||null"><option value="">Tópico: o próximo pendente (${esc(pend[0].name)})</option>${pend.map(t => `<option value="${t.id}" ${b.tid === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}
+    </div>`; }).join('') || '<div class="empty">Nenhuma matéria neste dia.</div>'}
+    <div class="row" style="margin-top:10px"><select id="peadd">${act.map(s => `<option value="${s.id}">${esc(sName(s))}</option>`).join('')}</select><button class="btn sm" style="white-space:nowrap" onclick="pe.list.push({sid:document.getElementById('peadd').value,min:${S.settings.blockMin},tid:null});drawPE()">+ Adicionar</button></div>
+    <div class="row" style="margin-top:14px">${auto ? '' : `<button class="btn ghost" onclick="peReset()">↺ Voltar ao automático</button>`}<span class="grow"></span><button class="btn" onclick="peSave()">Salvar plano</button></div>`);
+}
+function peMin(i, n) { pe.list[i].min = Math.max(10, Math.min(600, pe.list[i].min + n)); drawPE(); }
+function peScale(f) { pe.list.forEach(b => b.min = Math.max(10, Math.round(b.min * f / 5) * 5)); drawPE(); }
+function peMove(i) { const x = pe.list.splice(i, 1)[0]; pe.list.splice(i - 1, 0, x); drawPE(); }
+function peSave() { S.planEdits = S.planEdits || {}; S.planEdits[pe.d] = pe.list; pe = null; ui.node = null; save(); closeSheet(); render(); toast('Plano salvo ✏️'); }
+function peReset() { delete S.planEdits[pe.d]; pe = null; ui.node = null; save(); closeSheet(); render(); toast('Plano automático de volta'); }
+
+/* ---------- trilha (tela inicial) ---------- */
+const ZZ = [0, 42, 64, 42, 0, -42, -64, -42];
+function trailNodes(d) {
+  const p = dayPlan(d), st = studiedOn(d), left = {}, nodes = [];
+  blocksFor(d).forEach(b => {
+    if (left[b.s.id] == null) left[b.s.id] = subjMinOn(d, b.s.id);
+    const fz = Math.min(b.min, left[b.s.id]); left[b.s.id] -= fz;
+    nodes.push({ k: 'study', b, fz, done: fz >= b.min, frac: b.min ? fz / b.min : 1 });
+  });
+  const r = rondaList().today;
+  if (r.length || rondaDone()) nodes.push({ k: 'ronda', n: r.length, done: !r.length });
+  if (nodes.length) nodes.push({ k: 'goal', done: nodes.every(n => n.done) || (p.target > 0 && st >= p.target) });
+  return nodes;
+}
+function weekStrip() {
+  const t = today(), mon = mondayOf(t);
+  return `<div class="wstrip">${[0, 1, 2, 3, 4, 5, 6].map(i => {
+    const d = addDays(mon, i), g = targetFor(d), m = studiedOn(d), ok = g ? m >= g * 0.8 : m > 0;
+    const cls = d > t ? 'fut' : ok ? 'ok' : m > 0 ? 'part' : g === 0 ? 'free' : 'miss';
+    return `<div class="wd ${d === t ? 'today' : ''}"><span>${WDS[pd(d).getDay()].slice(0, 3)}</span><i class="${cls}">${cls === 'ok' ? '✓' : cls === 'free' ? '–' : ''}</i></div>`;
+  }).join('')}</div>`;
+}
+function nodeHtml(n, i, cur, sel, onclick, icon, label) {
+  const st = n.done ? 'done' : i === cur ? 'cur' : 'lock';
+  const ring = !n.done && n.frac > 0 ? `style="background:conic-gradient(var(--pri) ${Math.round(n.frac * 100)}%,var(--line) 0)"` : '';
+  return `<div class="nwrap" style="transform:translateX(${ZZ[i % ZZ.length]}px)">
+    <div class="nring ${st}" ${ring}><button class="node ${st}${i === sel ? ' sel' : ''}" onclick="${onclick}">${n.done ? '✓' : icon}</button>${n.badge || ''}</div>
+    <div class="nlabel">${label}</div></div>`;
+}
+function bubble(html) { return `<div class="bubble">${html}</div>`; }
+function trailToday() {
+  const d = today(), p = dayPlan(d), st = studiedOn(d), nodes = trailNodes(d);
+  const done = nodes.filter(n => n.done).length, cur = nodes.findIndex(n => !n.done);
+  const sel = ui.node != null && ui.node < nodes.length ? ui.node : cur;
+  const edited = S.planEdits && S.planEdits[d];
+  let out = `<div class="unit"><div class="row between"><div><div class="tiny" style="opacity:.8">TRILHA DE HOJE</div><div style="font-weight:800;font-size:18px">${p.target || nodes.length ? `${done} de ${nodes.length} casinhas` : 'Dia livre'}</div></div>
+    <button class="btn sm" style="background:rgba(255,255,255,.55);color:#5c1f39" onclick="openPlanEdit('${d}')">✏️ Editar</button></div>
+    <div class="bar" style="margin-top:8px;background:rgba(255,255,255,.5)"><span style="width:${nodes.length ? done / nodes.length * 100 : 0}%;background:#5c1f39"></span></div>
+    <div class="tiny" style="margin-top:6px;opacity:.85">${fmtMin(st)} de ${p.target ? fmtMin(p.target) : '—'} estudados${edited ? ' · plano ajustado por você' : ''}</div></div>`;
+  out += p.evs.map(e => `<div class="ev">📌 <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('');
+  if (!nodes.length) return out + `<div class="empty">${p.target === 0 ? '🌴 Hoje é dia livre. Descansar também faz parte 💗<br><button class="btn sm sec" style="margin-top:10px" onclick="openPlanEdit(\'' + d + '\')">Quero estudar mesmo assim</button>' : 'Adicione matérias em Assuntos para montar sua trilha.'}</div>`;
+  out += '<div class="trail">';
+  nodes.forEach((n, i) => {
+    let icon, label, b = '';
+    if (n.k === 'study') {
+      const s = n.b.s, t = n.b.next, running = S.timer && S.timer.subjectId === s.id;
+      icon = s.cat === 'extra' ? '✨' : '📘'; label = `${esc(sName(s))}<br><span class="muted">${fmtMin(n.b.min)}</span>`;
+      if (i === sel) b = bubble(`<b>${esc(sName(s))}</b>${t ? `<div class="small muted">${esc(t.name)}</div>` : '<div class="small muted">Revisão livre da matéria</div>'}
+        <div class="small" style="margin:6px 0">${n.fz ? `${fmtMin(n.fz)} de ${fmtMin(n.b.min)} feitos` : `${fmtMin(n.b.min)} de estudo`}${i > cur && cur >= 0 ? ' · pode fazer fora da ordem' : ''}</div>
+        ${n.done ? '<div class="small">✓ Casinha completa!</div>' : running ? '<div class="small"><b>⏱️ Estudando agora</b></div>' : `<button class="btn block" onclick="timerStart('${s.id}',${t ? `'${t.id}'` : 'null'});ui.node=null;render()">Começar · ${fmtMin(n.b.min - n.fz)}</button>`}`);
+    } else if (n.k === 'ronda') {
+      icon = '🩺'; label = 'Ronda';
+      const r = rondaList().today;
+      if (i === sel) b = bubble(n.done ? '<b>🩺 Ronda feita ✓</b>' : `<b>🩺 Ronda</b><div class="small muted">${n.n} paciente${n.n > 1 ? 's' : ''} · ~${rondaMin(r)} min</div><button class="btn block" style="margin-top:8px" onclick="startRonda()">Começar a ronda</button>`);
+    } else {
+      icon = '🏆'; label = 'Meta do dia';
+      if (i === sel) b = bubble(n.done ? '<b>🎉 Dia completo!</b><div class="small muted">Tudo o que vier agora é bônus.</div>' : `<b>🏆 Meta do dia</b><div class="small muted">Complete as casinhas para fechar o dia. Faltam ${fmtMin(Math.max(0, p.target - st))}.</div>`);
+    }
+    out += nodeHtml(n, i, cur, sel, `ui.node=${i};render()`, icon, label) + b;
+  });
+  return out + '</div>';
+}
+function trailSubjects() {
+  const act = S.subjects.filter(s => s.active !== false);
+  if (!act.length) return '<div class="empty">Adicione matérias em Assuntos.</div>';
+  const pts = {}; patients().forEach(p => pts[p.t.id] = p.st);
+  // matérias com tópicos primeiro
+  return act.slice().sort((a, b) => !S.topics.some(t => t.subjectId === a.id) - !S.topics.some(t => t.subjectId === b.id)).map(s => {
+    const ts = S.topics.filter(t => t.subjectId === s.id), dn = ts.filter(t => t.done).length, cur = ts.findIndex(t => !t.done);
+    let out = `<div class="unit ${s.cat === 'extra' ? 'ext' : 'fac'}"><div class="tiny" style="opacity:.8">${s.cat === 'extra' ? 'EXTRA' : 'FACULDADE'}</div><div style="font-weight:800;font-size:18px">${esc(sName(s))}</div>
+      <div class="bar" style="margin-top:8px;background:rgba(255,255,255,.5)"><span style="width:${ts.length ? dn / ts.length * 100 : 0}%;background:#3b2832"></span></div><div class="tiny" style="margin-top:6px">${dn} de ${ts.length} tópicos</div></div>`;
+    if (!ts.length) return out + `<div class="empty small">Sem tópicos ainda. <button class="btn sm sec" onclick="ui.open='${s.id}';go('assuntos')">Adicionar tópicos</button></div>`;
+    out += '<div class="trail">';
+    const sel = ui.tnode && ui.tnode.s === s.id ? ui.tnode.i : cur;
+    ts.forEach((t, i) => {
+      const n = { done: t.done, frac: 0, badge: t.done && pts[t.id] ? `<span class="nbadge" title="${ST[pts[t.id]].l}">${ST[pts[t.id]].e}</span>` : '' };
+      out += nodeHtml(n, i, cur, sel, `ui.tnode={s:'${s.id}',i:${i}};render()`, '📖', esc(t.name));
+      if (i === sel) out += bubble(t.done ? `<b>${esc(t.name)}</b><div class="small muted">Concluído em ${fmtDM(t.doneAt)}${pts[t.id] ? ` · ${ST[pts[t.id]].e} ${ST[pts[t.id]].l}` : ''}</div><button class="btn sec block" style="margin-top:8px" onclick="startRonda(['${t.id}'])">🩺 Visitar na ronda</button>`
+        : `<b>${esc(t.name)}</b>${t.subtopics.length ? `<div class="small muted">${esc(t.subtopics.join(' · '))}</div>` : ''}<div class="row" style="margin-top:8px"><button class="btn grow" onclick="timerStart('${s.id}','${t.id}');go('hoje')">Estudar</button><button class="btn sec grow" onclick="openCheck('${t.id}')">Já estudei ✓</button></div>`);
+    });
+    return out + nodeHtml({ done: dn === ts.length && ts.length > 0, frac: 0 }, ts.length, cur < 0 ? ts.length : cur, -1, `toast('${dn === ts.length ? 'Matéria completa! 🏆' : 'Conclua todos os tópicos para ganhar o troféu'}')`, '🏆', 'Fim da matéria') + '</div>';
+  }).join('');
+}
+
 /* ---------- calendário (.ics) ---------- */
 const icsDate = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
 const icsEsc = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
@@ -1228,7 +1374,7 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.4 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.5 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
@@ -1291,7 +1437,7 @@ const breakLen = () => ((S.timer && S.timer.blockN % 4 === 0) ? S.settings.longB
 function tenPick() {
   const d = today(), p = dayPlan(d);
   const done = new Set(S.sessions.filter(x => x.date === d).map(x => x.subjectId));
-  const bl = dayBlocks(d, Math.max(p.target, S.settings.blockMin * 3));
+  const bl = blocksFor(d).length ? blocksFor(d) : dayBlocks(d, S.settings.blockMin * 3);
   const b = bl.find(x => !done.has(x.s.id)) || bl[0];
   if (b) return { s: b.s, t: b.next };
   const s = S.subjects.find(x => x.active !== false);
