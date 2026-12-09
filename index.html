@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5b4bdb">
+<meta name="theme-color" content="#fff7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f171c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,16 +15,20 @@
 <title>Constância</title>
 <style>
 :root{
-  --bg:#f6f5fb;--card:#ffffff;--text:#1d1b2e;--muted:#6b6880;--line:#e6e3f0;
-  --pri:#5b4bdb;--pri-soft:#ece9fd;--on-pri:#fff;
-  --fac:#257de0;--ext:#f47230;--ok:#15803d;--ok-soft:#dcfce7;--warn:#b91c1c;--warn-soft:#fee2e2;
-  --radius:16px;--nav-h:64px;
+  --bg:#fff7f9;--card:#ffffff;--text:#3b2832;--muted:#8c7380;--line:#f6e1e9;
+  --pri:#f7b2c8;--pri-soft:#fde7ee;--on-pri:#5c1f39;--pri-ink:#b84772;
+  --fac:#b9a8f0;--ext:#f9c29e;--ok:#3f9a6e;--ok-soft:#dcf3e6;--okfill:#9edcbc;--warn:#c2414b;--warn-soft:#fde3e4;
+  --lav-soft:#efeafd;--mint-soft:#e3f6ec;--peach-soft:#fff0e4;
+  --shadow:0 2px 14px rgba(214,120,155,.10);
+  --radius:20px;--nav-h:64px;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#121118;--card:#1c1a26;--text:#f1f0f7;--muted:#a19eb5;--line:#2e2b3d;
-  --pri:#8b7ff0;--pri-soft:#2a2550;--on-pri:#fff;
-  --fac:#338ced;--ext:#e76624;--ok:#4ade80;--ok-soft:#163323;--warn:#f87171;--warn-soft:#3b1717;
+  --bg:#1f171c;--card:#2a2026;--text:#f8edf2;--muted:#bca7b2;--line:#3b2d35;
+  --pri:#f5abc3;--pri-soft:#46293a;--on-pri:#4a1830;--pri-ink:#f7b7cc;
+  --fac:#ab9cf0;--ext:#f2b088;--ok:#8fdcb2;--ok-soft:#1e3a2b;--okfill:#7ccfa3;--warn:#f39aa1;--warn-soft:#45222a;
+  --lav-soft:#2f2840;--mint-soft:#1e3329;--peach-soft:#3a2a20;
+  --shadow:0 2px 14px rgba(0,0,0,.25);
   color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -31,16 +36,16 @@ html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-
 body{padding-top:env(safe-area-inset-top);min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 main{padding:12px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);max-width:640px;margin:0 auto}
-h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.02em}
+h1{font-size:27px;margin:6px 0 2px;letter-spacing:-.02em}
 h2{font-size:18px;margin:0 0 10px;letter-spacing:-.01em}
 h3{font-size:15px;margin:0 0 6px}
 .muted{color:var(--muted)}.small{font-size:13px}.tiny{font-size:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
 .row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 .btn{border:0;border-radius:12px;padding:10px 14px;background:var(--pri);color:var(--on-pri);font-weight:600;cursor:pointer}
-.btn.sec{background:var(--pri-soft);color:var(--pri)}
-.btn.ghost{background:transparent;color:var(--pri);padding:8px 10px}
+.btn.sec{background:var(--pri-soft);color:var(--pri-ink)}
+.btn.ghost{background:transparent;color:var(--pri-ink);padding:8px 10px}
 .btn.danger{background:var(--warn-soft);color:var(--warn)}
 .btn.sm{padding:6px 10px;font-size:14px;border-radius:10px}
 .btn.block{width:100%;display:block}
@@ -49,7 +54,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],select,tex
   width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;outline:none;font-size:16px}
 textarea{min-height:110px;resize:vertical}
 label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--pri-soft);color:var(--pri)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--pri-soft);color:var(--pri-ink)}
 .pill.fac{background:color-mix(in srgb,var(--fac) 16%,transparent);color:var(--text)}
 .pill.ext{background:color-mix(in srgb,var(--ext) 18%,transparent);color:var(--text)}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
@@ -62,8 +67,8 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .list{list-style:none;margin:0;padding:0}
 .list li{padding:9px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
-.chk{width:24px;height:24px;border-radius:8px;border:2px solid var(--pri);background:transparent;flex:none;display:grid;place-items:center;color:var(--on-pri);font-size:14px;padding:0}
-.chk.on{background:var(--pri)}
+.chk{width:24px;height:24px;border-radius:8px;border:2px solid var(--pri-ink);background:transparent;flex:none;display:grid;place-items:center;color:var(--on-pri);font-size:14px;padding:0}
+.chk.on{background:var(--pri);border-color:var(--pri)}
 .done-txt{text-decoration:line-through;color:var(--muted)}
 .timer{font-variant-numeric:tabular-nums;font-size:44px;font-weight:700;letter-spacing:-.02em;text-align:center;margin:6px 0}
 .big{font-size:28px;font-weight:700;letter-spacing:-.02em}
@@ -78,7 +83,8 @@ nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--ca
   border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
 nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);padding:4px 0;position:relative}
 nav button svg{width:24px;height:24px}
-nav button.on{color:var(--pri);font-weight:600}
+nav button.on{color:var(--pri-ink);font-weight:600}
+nav button.on svg{background:var(--pri-soft);border-radius:10px;padding:2px 10px;width:44px;box-sizing:content-box;margin:-2px 0}
 nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;font-weight:700}
 /* chat */
 .chat{display:flex;flex-direction:column;gap:8px;padding-bottom:120px}
@@ -91,8 +97,8 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font-size:13px}
 /* modal */
-.overlay{position:fixed;inset:0;background:rgba(10,8,20,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.overlay{position:fixed;inset:0;background:rgba(60,20,40,.35);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;max-width:90%;text-align:center}
 /* flashcards */
 .fc{min-height:220px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:19px;padding:22px}
@@ -108,7 +114,7 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .col .s:last-child{border-radius:4px 4px 0 0}
 .col .s+.s{border-top:2px solid var(--card)}
 .col .goal{position:absolute;left:-1px;right:-1px;border-top:2px dashed var(--muted);opacity:.7}
-.col.sel{outline:2px solid var(--pri);outline-offset:1px;border-radius:4px}
+.col.sel{outline:2px solid var(--pri-ink);outline-offset:1px;border-radius:4px}
 .xl{display:flex;gap:2px;font-size:11px;color:var(--muted);margin-top:4px}
 .xl span{flex:1;text-align:center;overflow:hidden}
 .hbar{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:14px}
@@ -124,10 +130,12 @@ nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--warn)
 .sub summary{list-style:none;padding:12px;display:flex;align-items:center;gap:8px;cursor:pointer}
 .sub summary::-webkit-details-marker{display:none}
 .sub .body{padding:0 12px 12px}
-.tenbtn{width:100%;border:0;border-radius:var(--radius);padding:18px;margin:12px 0;background:linear-gradient(135deg,#6d5df0,#4a3bc4);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(74,59,196,.25)}
-.tenbtn .big{color:#fff}.tenbtn .small{opacity:.9}
+.tenbtn{width:100%;border:0;border-radius:var(--radius);padding:18px;margin:12px 0;background:linear-gradient(135deg,#f9c1d3 0%,#fcd6c4 55%,#dcd0fa 100%);color:#5c1f39;text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(232,130,165,.28)}
+.tenbtn .big{color:#5c1f39}.tenbtn .small{opacity:.85}
+.pact{background:linear-gradient(160deg,var(--pri-soft),var(--card) 70%);border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}
+.pact-h{font-weight:700;font-size:17px}
 .empty{text-align:center;color:var(--muted);padding:20px 8px}
-a{color:var(--pri)}
+a{color:var(--pri-ink)}
 </style>
 </head>
 <body>
@@ -191,6 +199,7 @@ if (S.settings.breakMin == null) S.settings.breakMin = 10;
 if (S.settings.longBreakMin == null) S.settings.longBreakMin = 20;
 if (S.settings.sound == null) S.settings.sound = true;
 if (S.brk === undefined) S.brk = null;
+if (!S.pacts) S.pacts = [];
 function save() { memo = {}; localStorage.setItem(KEY, JSON.stringify(S)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -451,7 +460,8 @@ function helpText() {
 • cancelar estágio
 
 🎯 Outros
-• meta 5h · o que estudar hoje? · semana · revisar`;
+• meta 5h · o que estudar hoje? · semana · revisar
+• pacto → promete a alguém quanto vai estudar`;
 }
 function handle(raw) {
   const text = raw.trim(); if (!text) return;
@@ -544,6 +554,7 @@ function interpret(text) {
   if (/\b(hoje|o que (eu )?(devo |vou )?estudar|plano)\b/.test(n)) return { text: todaySummary(), acts: [{ label: 'Abrir Hoje', cmd: '#tab hoje' }] };
   if (/\b(semana|cronograma)\b/.test(n)) return { text: weekSummary(), acts: [{ label: 'Ver semana', cmd: '#tab semana' }] };
   if (/\b(revis|flashcard|cards?)\b/.test(n)) { const k = dueCards().length; return { text: k ? `Você tem ${k} flashcard${k > 1 ? 's' : ''} para revisar hoje.` : 'Nenhum flashcard pendente hoje 🎉', acts: k ? [{ label: 'Revisar agora', cmd: '#review' }] : null }; }
+  if (/\b(pacto|prometer|promessa|prestar contas|prestacao de contas)\b/.test(n)) { const d = pactDue(); if (d) { setTimeout(() => openReport(d.id), 50); return { text: `Abrindo a prestação de contas para ${d.to} 📨` }; } if (pactNow()) return { text: `Seu pacto com ${pactNow().to} está na aba Hoje 🤝`, acts: [{ label: 'Abrir Hoje', cmd: '#tab hoje' }] }; setTimeout(openPact, 50); return { text: 'Bora fazer o pacto da semana 🤝' }; }
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai)\b/.test(n)) return { text: `Oi${S.name ? ', ' + S.name : ''}! ${todaySummary()}` };
 
   return { text: 'Não entendi muito bem 😅 Tente um destes formatos:', acts: [{ label: 'Ver exemplos', cmd: '#help' }] };
@@ -609,7 +620,7 @@ function todaySummary() {
   if (p.evs.length) s += `\nCompromissos: ${p.evs.map(e => `${e.title} (${evTime(e)})`).join(', ')}.`;
   const bl = dayBlocks(d, Math.max(0, p.target - st));
   if (bl.length) s += `\n\nSugestão para o que falta:\n${bl.map(b => `• ${fmtMin(b.min)} — ${sName(b.s)}${b.next ? ': ' + b.next.name : ''}`).join('\n')}`;
-  else if (p.target === 0) s += '\nHoje é dia livre. Descansar também faz parte 💜';
+  else if (p.target === 0) s += '\nHoje é dia livre. Descansar também faz parte 💗';
   const k = dueCards().length; if (k) s += `\n\n🃏 ${k} flashcard${k > 1 ? 's' : ''} para revisar.`;
   return s;
 }
@@ -709,22 +720,23 @@ function vHoje() {
     <button class="btn ghost" onclick="go('ajustes')" aria-label="Ajustes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     <div class="card"><div class="row between"><div><div class="muted small">Estudado hoje</div><div class="big">${fmtMin(st)} <span class="muted" style="font-size:16px;font-weight:500">de ${p.target ? fmtMin(p.target) : 'dia livre'}</span></div></div>
       <div style="text-align:right"><div class="muted small">Sequência</div><div class="big">${sk} 🔥</div></div></div>
-      <div class="bar" style="margin-top:10px"><span style="width:${pct}%;${pct >= 80 ? 'background:var(--ok)' : ''}"></span></div>
+      <div class="bar" style="margin-top:10px"><span style="width:${pct}%;${pct >= 80 ? 'background:var(--okfill)' : ''}"></span></div>
       ${p.notes.map(x => `<div class="adj">${esc(x)}</div>`).join('')}
       <div class="tiny muted" style="margin-top:6px">A sequência conta dias em que você fez pelo menos 80% da meta. Dias livres não quebram.</div></div>
     ${!S.timer && !S.brk ? tenButton() : ''}
     ${timerCard()}
+    ${pactCard()}
     ${k ? `<div class="card row between"><div><h3 style="margin:0">🃏 ${k} flashcard${k > 1 ? 's' : ''} para revisar</h3><div class="muted small">Leva poucos minutos e fixa muito.</div></div><button class="btn" onclick="openReview()">Revisar</button></div>` : ''}
     <div class="card"><h2>📋 Plano de hoje</h2>
       ${p.evs.map(e => `<div class="ev">📌 <b>${esc(e.title)}</b><span class="muted">${evTime(e)}</span></div>`).join('')}
       ${bl.length ? bl.map(b => `<div class="pblock"><span class="dot ${b.s.cat === 'extra' ? 'ext' : 'fac'}"></span><div class="grow"><b>${esc(sName(b.s))}</b> <span class="muted small">· ${fmtMin(b.min)}</span>${b.next ? `<div class="small muted">Próximo: ${esc(b.next.name)}</div>` : `<div class="small muted">Sem tópicos pendentes — adicione pelo chat</div>`}</div>
-        <button class="btn sm sec" onclick="timerStart('${b.s.id}',${b.next ? `'${b.next.id}'` : 'null'});render()">▶</button></div>`).join('') : `<div class="empty">${p.target === 0 ? 'Hoje é dia livre. Descansar também faz parte 💜' : 'Adicione assuntos pelo chat para montar o plano.'}</div>`}
+        <button class="btn sm sec" onclick="timerStart('${b.s.id}',${b.next ? `'${b.next.id}'` : 'null'});render()">▶</button></div>`).join('') : `<div class="empty">${p.target === 0 ? 'Hoje é dia livre. Descansar também faz parte 💗' : 'Adicione assuntos pelo chat para montar o plano.'}</div>`}
     </div>`;
 }
 
 function vChat() {
-  if (!S.chat.length) addMsg('bot', `Oi! Eu sou o chat do Constância 💜\nMe diga o que você quer estudar ou quais compromissos tem, que eu organizo o cronograma.\n\n${helpText()}`);
-  const chips = ['só 10 minutos', 'o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
+  if (!S.chat.length) addMsg('bot', `Oi! Eu sou o chat do Constância 💗\nMe diga o que você quer estudar ou quais compromissos tem, que eu organizo o cronograma.\n\n${helpText()}`);
+  const chips = ['só 10 minutos', 'pacto', 'o que estudar hoje?', 'quero estudar ', 'estudei ', 'sexta tenho ', 'iniciar ', 'semana', 'ajuda'];
   return `<div class="chat" id="chat">${S.chat.map((m, i) => `<div class="msg ${m.who}">${esc(m.text)}${m.acts ? `<div class="acts">${m.acts.map(a => `<button class="btn sm ${m.who === 'me' ? '' : 'sec'}" onclick="handle(${esc(JSON.stringify(a.cmd))})">${esc(a.label)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
   <div class="composer"><div class="inner"><div class="chips">${chips.map(c => `<button onclick="chip(${esc(JSON.stringify(c))})">${esc(c.trim())}</button>`).join('')}</div>
   <form class="row" onsubmit="event.preventDefault();const i=document.getElementById('cmp');const v=i.value;i.value='';handle(v);setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)">
@@ -741,7 +753,7 @@ function vSemana() {
     <button class="btn sec block" style="margin-top:10px" onclick="openEvent()">+ Compromisso</button>
     ${w.map(x => {
       const st = studiedOn(x.date), bl = dayBlocks(x.date, x.target);
-      return `<div class="card" style="${x.date === t ? 'border-color:var(--pri)' : ''}">
+      return `<div class="card" style="${x.date === t ? 'border-color:var(--pri-ink)' : ''}">
       <div class="row between"><h3 style="margin:0">${fmtDate(x.date)}${x.date === t ? ' · hoje' : ''}</h3><span class="small"><b>${x.target ? fmtMin(x.target) : 'livre'}</b>${x.date <= t && x.target ? ` <span class="muted">· feito ${fmtMin(st)}</span>` : ''}</span></div>
       ${x.notes.map(n => `<div class="adj">${esc(n)}</div>`).join('')}
       ${x.evs.map(e => `<div class="ev">📌 <span class="grow"><b>${esc(e.title)}</b> <span class="muted">${evTime(e)}${e.repeat ? ' · semanal' : ''}</span></span><button class="btn sm danger" onclick="delEvent('${e.id}')">Apagar</button></div>`).join('')}
@@ -882,7 +894,7 @@ function drawReview() {
     ${rv.show ? `<div class="grades">
       <button style="background:var(--warn-soft);color:var(--warn)" onclick="rate(0)">Errei<small>${preview(c, 0)}d</small></button>
       <button style="background:var(--line)" onclick="rate(1)">Difícil<small>${preview(c, 1)}d</small></button>
-      <button style="background:var(--pri-soft);color:var(--pri)" onclick="rate(2)">Bom<small>${preview(c, 2)}d</small></button>
+      <button style="background:var(--pri-soft);color:var(--pri-ink)" onclick="rate(2)">Bom<small>${preview(c, 2)}d</small></button>
       <button style="background:var(--ok-soft);color:var(--ok)" onclick="rate(3)">Fácil<small>${preview(c, 3)}d</small></button></div>
       <button class="btn ghost block small" onclick="editCard('${c.id}',true)">Editar este card</button>`
       : `<div class="small muted" style="text-align:center;margin-bottom:10px">Tente responder em voz alta ou de cabeça antes de virar.</div><button class="btn block" onclick="rv.show=true;drawReview()">Mostrar resposta</button>`}`);
@@ -1019,6 +1031,94 @@ function openEvent() {
   };
 }
 
+/* ---------- pacto da semana ----------
+   O diferencial do Constância: a meta da semana vira uma promessa feita a uma pessoa de verdade.
+   Você manda o pacto (WhatsApp, iMessage…) no começo da semana e, no domingo, a prestação de contas
+   com os números do app. Quem cumpre o que promete aos outros passa a ter um prazo externo para estudar. */
+const pactNow = () => S.pacts.find(p => p.week === mondayOf(today()));
+const pactDue = () => S.pacts.filter(p => p.week < mondayOf(today()) && !p.report).sort((a, b) => b.week.localeCompare(a.week))[0];
+const weekStudied = mon => { let m = 0; for (let i = 0; i < 7; i++) m += studiedOn(addDays(mon, i)); return m; };
+const weekTarget = mon => weekPlan(mon).reduce((a, x) => a + x.target, 0);
+const pactRange = mon => `${fmtDM(mon)} a ${fmtDM(addDays(mon, 6))}`;
+const pactWho = () => S.name ? `\n— ${S.name}` : '';
+function shareText(text) {
+  if (navigator.share) return navigator.share({ text }).catch(() => {});
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+function pactMsg(p) {
+  return `🤝 Pacto de Constância\nSemana de ${pactRange(p.week)}\n\n${p.to}, estou te prometendo que vou estudar ${fmtMin(p.min)} esta semana${p.extra ? ` e também ${p.extra}` : ''}.\n\nNo domingo eu te mando a prestação de contas, com os números do meu app. Pode (e deve) me cobrar! 💗${pactWho()}`;
+}
+function pactStats(p) {
+  const st = weekStudied(p.week);
+  let days = 0; for (let i = 0; i < 7; i++) if (studiedOn(addDays(p.week, i)) > 0) days++;
+  const end = addDays(p.week, 6);
+  const tops = S.topics.filter(t => t.done && t.doneAt && t.doneAt >= p.week && t.doneAt <= end).length;
+  return { st, days, tops, pct: p.min ? Math.round(st / p.min * 100) : 100, ok: st >= p.min };
+}
+function pactCard() {
+  const due = pactDue(), cur = pactNow(), past = S.pacts.filter(p => p.report), kept = past.filter(p => p.report.ok).length;
+  const hist = past.length ? `<div class="tiny muted" style="margin-top:8px">Pactos cumpridos: <b>${kept} de ${past.length}</b></div>` : '';
+  if (due) {
+    const x = pactStats(due);
+    return `<div class="card pact"><div class="pact-h">📨 Prestação de contas pendente</div>
+      <div class="small" style="margin-top:4px">Você prometeu a <b>${esc(due.to)}</b> estudar ${fmtMin(due.min)} na semana de ${pactRange(due.week)}. Você fez <b>${fmtMin(x.st)}</b> ${x.ok ? '✅' : ''}</div>
+      <button class="btn block" style="margin-top:10px" onclick="openReport('${due.id}')">Prestar contas a ${esc(due.to)}</button></div>`;
+  }
+  if (!cur) {
+    return `<div class="card pact"><div class="pact-h">🤝 Pacto da semana</div>
+      <div class="small muted" style="margin-top:4px">Meta que só você conhece é fácil de largar. Prometa a alguém quanto vai estudar esta semana. No domingo, o app monta a prestação de contas para você mandar.</div>
+      <button class="btn block" style="margin-top:10px" onclick="openPact()">Fazer um pacto</button>${hist}</div>`;
+  }
+  const x = pactStats(cur), d = today(), idx = diffDays(cur.week, d), left = 7 - idx, rem = Math.max(0, cur.min - x.st);
+  const plan = weekPlan(cur.week), sofar = plan.slice(0, idx).reduce((a, y) => a + y.target, 0) * cur.min / Math.max(1, weekTarget(cur.week));
+  const status = x.ok ? '🎉 Pacto cumprido! O resto da semana é bônus.'
+    : x.st >= sofar ? `Você está no ritmo. Faltam ${fmtMin(rem)} em ${left} dia${left > 1 ? 's' : ''} (≈ ${fmtMin(rem / left)} por dia).`
+    : `Você está um pouco atrás. Faltam ${fmtMin(rem)} em ${left} dia${left > 1 ? 's' : ''} (≈ ${fmtMin(rem / left)} por dia). Domingo ${esc(cur.to)} vai ver os números 👀`;
+  return `<div class="card pact"><div class="row between"><div class="pact-h">🤝 Pacto com ${esc(cur.to)}</div><span class="pill">${pactRange(cur.week)}</span></div>
+    <div class="row between" style="margin-top:8px"><div class="big">${fmtMin(x.st)} <span class="muted" style="font-size:16px;font-weight:500">de ${fmtMin(cur.min)}</span></div><div class="big" style="font-size:20px">${Math.min(100, x.pct)}%</div></div>
+    <div class="bar" style="margin-top:8px"><span style="width:${Math.min(100, x.pct)}%;${x.ok ? 'background:var(--okfill)' : ''}"></span></div>
+    ${cur.extra ? `<div class="small muted" style="margin-top:6px">+ ${esc(cur.extra)}</div>` : ''}
+    <div class="small" style="margin-top:8px">${status}</div>
+    <div class="row" style="margin-top:10px">${pd(d).getDay() === 0 ? `<button class="btn grow" onclick="openReport('${cur.id}')">Prestar contas agora</button>` : ''}<button class="btn sm ghost" onclick="shareText(pactMsg(pactNow()))">Reenviar pacto</button></div>${hist}</div>`;
+}
+function openPact() {
+  const mon = mondayOf(today()), last = S.pacts[S.pacts.length - 1];
+  const plan = weekTarget(mon), sug = Math.max(60, Math.round(plan * 0.8 / 30) * 30); // 80% do plano: margem para imprevistos
+  sheet(`<h2>🤝 Pacto da semana</h2>
+    <div class="small muted">Escolha alguém que vai mesmo te cobrar: uma amiga, alguém da liga ou da chapa, sua mãe…</div>
+    <label class="f">Para quem você vai prometer?</label><input type="text" id="pc1" value="${esc(last ? last.to : '')}" placeholder="Nome da pessoa">
+    <label class="f">Quantas horas de estudo nesta semana (${pactRange(mon)})?</label><input type="number" id="pc2" min="0.5" step="0.5" inputmode="decimal" value="${sug / 60}">
+    <div class="tiny muted" style="margin-top:4px">Seu plano desta semana soma ${fmtMin(plan)}. Sugiro prometer ${fmtMin(sug)} (80%), para sobrar margem para imprevistos. Prometa algo que você consegue cumprir: um pacto cumprido vale mais que um pacto ambicioso quebrado.</div>
+    <label class="f">E também… (opcional)</label><input type="text" id="pc3" placeholder="Ex.: revisar os flashcards todos os dias">
+    <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="closeSheet()">Cancelar</button><button class="btn grow" id="pcok">Selar e enviar 🤝</button></div>`);
+  document.getElementById('pcok').onclick = () => {
+    const to = document.getElementById('pc1').value.trim(), h = parseFloat(String(document.getElementById('pc2').value).replace(',', '.'));
+    if (!to) return toast('Escreva o nome de quem vai te cobrar');
+    if (!(h > 0)) return toast('Coloque quantas horas você promete');
+    const p = { id: uid(), week: mon, to, min: Math.round(h * 60), extra: document.getElementById('pc3').value.trim().replace(/[.]+$/, ''), sentAt: Date.now(), report: null };
+    S.pacts = S.pacts.filter(x => x.week !== mon); S.pacts.push(p); save(); closeSheet(); render();
+    shareText(pactMsg(p));
+  };
+}
+function openReport(id) {
+  const p = S.pacts.find(x => x.id === id); if (!p) return;
+  const x = pactStats(p);
+  sheet(`<h2>📨 Prestação de contas</h2><div class="small muted">Para ${esc(p.to)} · semana de ${pactRange(p.week)}</div>
+    <div class="row" style="margin-top:10px;gap:6px"><div class="stat"><div class="v">${fmtMin(x.st)}</div><div class="l">de ${fmtMin(p.min)} (${x.pct}%)</div></div>
+      <div class="stat"><div class="v">${x.days}/7</div><div class="l">dias com estudo</div></div><div class="stat"><div class="v">${x.tops}</div><div class="l">tópicos concluídos</div></div></div>
+    <div class="small" style="margin-top:10px">${x.ok ? '✅ Você cumpriu o pacto!' : '❌ Desta vez não deu. Tudo bem: ser honesta é o que faz o pacto funcionar.'}</div>
+    ${p.extra ? `<label class="row small" style="margin-top:8px"><input type="checkbox" id="rp2" style="width:auto"> Também cumpri: ${esc(p.extra)}</label>` : ''}
+    <label class="f">${x.ok ? 'Quer comentar algo? (opcional)' : 'O que atrapalhou e o que você vai mudar? (opcional)'}</label><textarea id="rp1" style="min-height:70px" placeholder="${x.ok ? 'Ex.: a semana de prova ajudou a manter o ritmo' : 'Ex.: tive estágio extra; semana que vem vou estudar de manhã'}"></textarea>
+    <div class="row" style="margin-top:14px"><button class="btn sec grow" onclick="closeSheet()">Depois</button><button class="btn grow" id="rpok">Enviar a ${esc(p.to)}</button></div>`);
+  document.getElementById('rpok').onclick = () => {
+    const note = document.getElementById('rp1').value.trim(), ex = document.getElementById('rp2');
+    p.report = { sentAt: Date.now(), note, studied: x.st, ok: x.ok, extraOk: ex ? ex.checked : null };
+    save(); closeSheet(); render();
+    shareText(`📨 Prestação de contas: semana de ${pactRange(p.week)}\n\nPrometi: ${fmtMin(p.min)} de estudo\nFiz: ${fmtMin(x.st)} (${x.pct}%) ${x.ok ? '✅ Cumpri!' : '❌ Não cumpri.'}\n📅 Estudei em ${x.days} de 7 dias\n📚 ${x.tops} tópico${x.tops !== 1 ? 's' : ''} concluído${x.tops !== 1 ? 's' : ''}${p.extra ? `\n${ex && ex.checked ? '✅' : '❌'} ${cap1(p.extra)}` : ''}${note ? `\n\n${note}` : ''}\n\nObrigada por me cobrar 💗${pactWho()}`);
+    toast(x.ok ? 'Pacto cumprido 🎉' : 'Enviado. Semana nova, pacto novo 💗');
+  };
+}
+
 /* ---------- ajustes ---------- */
 function goalsEditor(arr, key) {
   return `<div class="row wrap" style="gap:6px">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label style="width:calc(25% - 5px)"><span class="tiny muted">${WDS[i]}</span><input type="number" min="0" step="0.5" inputmode="decimal" value="${arr[i] / 60}" onchange="setGoal('${key}',${i},this.value)"></label>`).join('')}</div><div class="tiny muted" style="margin-top:4px">Em horas. 0 = dia livre.</div>`;
@@ -1047,7 +1147,7 @@ function vAjustes() {
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtDate(S.lastBackup) : 'nunca'}</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODOS os dados do app? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{localStorage.removeItem(KEY);S=seed();save();go('hoje')})">Apagar todos os dados</button></div>
-  <p class="muted tiny" style="text-align:center">Constância · versão 1.1 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Constância · versão 1.2 · funciona offline</p>`;
 }
 function perSet(id, k, v) { const p = S.settings.periods.find(x => x.id === id); p[k] = k === 'name' ? v : v; if (p.to < p.from) p.to = p.from; save(); }
 function perDel(id) { S.settings.periods = S.settings.periods.filter(p => p.id !== id); save(); render(); }
