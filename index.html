@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5b4bdb">
+<meta name="theme-color" content="#f3e8d4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Estante">
+<meta name="apple-mobile-web-app-title" content="Acervo">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Estante</title>
+<title>Acervo</title>
 <style>
 :root{
   --bg:#f6f5fb;--card:#ffffff;--text:#1d1b2e;--muted:#6b6880;--line:#e6e3f0;
@@ -121,7 +121,7 @@ a{color:var(--pri)}
 <script>
 'use strict';
 /* =========================================================
-   Estante — filmes, séries e livros (dados salvos só no aparelho)
+   Acervo — filmes, séries e livros (dados salvos só no aparelho)
    ========================================================= */
 const KEY = 'estante-v1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -245,7 +245,7 @@ function vInicio() {
   const y = String(new Date().getFullYear());
   const cnt = t => S.items.filter(x => x.type === t && x.status === 'concluido' && (x.finishedAt || '').startsWith(y)).length;
   if (!S.items.length) return `<h1>${hello()}${S.name ? ', ' + esc(S.name) : ''}!</h1>
-    <div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:46px">🍿📚</div><h2 style="margin-top:8px">Sua estante está vazia</h2>
+    <div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:46px">🍿📚</div><h2 style="margin-top:8px">Seu acervo está vazio</h2>
     <p class="muted">Aqui é só pra guardar o que você assiste e lê: sem metas, sem cobrança. Comece pelo que você viu ou leu recentemente.</p>
     <button class="btn wide" onclick="editItem()">+ Adicionar o primeiro</button></div>`;
   return `<div class="muted small">${fmtD(today())}</div><h1>${hello()}${S.name ? ', ' + esc(S.name) : ''}!</h1>
@@ -275,7 +275,7 @@ function vEstante() {
   <div class="chips">${[['todos', 'Todos'], ...STATUS.map(s => [s, stLabel(s, t)]), ['fav', '❤️ Favoritos']].map(([k, l]) => `<button class="${ui.status === k ? 'on' : ''}" onclick="ui.status='${k}';render()">${esc(l)}</button>`).join('')}</div>
   <div class="row between" style="margin:4px 0 12px"><span class="small muted">${l.length} ${l.length === 1 ? 'item' : 'itens'}</span>
     <select style="width:auto;padding:6px 8px;font-size:14px" onchange="ui.sort=this.value;render()">${[['recentes', 'Mais recentes'], ['nota', 'Maior nota'], ['titulo', 'Título (A–Z)'], ['ano', 'Ano de lançamento']].map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-  ${l.length ? `<div class="grid">${l.map(it => tileHtml(it)).join('')}</div>` : `<div class="empty">${S.items.length ? 'Nada encontrado com esses filtros.' : 'Sua estante está vazia. Toque no + para adicionar.'}</div>`}`;
+  ${l.length ? `<div class="grid">${l.map(it => tileHtml(it)).join('')}</div>` : `<div class="empty">${S.items.length ? 'Nada encontrado com esses filtros.' : 'Seu acervo está vazio. Toque no + para adicionar.'}</div>`}`;
 }
 
 /* ---------- detalhe ---------- */
@@ -312,7 +312,7 @@ function setRating(id, n) { const it = item(id); it.rating = it.rating === n ? 0
 function toggleFav(id) { const it = item(id); it.fav = !it.fav; touch(it); openItem(id); }
 function setPage(id, v) { const it = item(id); it.page = Math.max(0, parseInt(v, 10) || 0); if (it.pages && it.page >= it.pages) { touch(it); confirmSheet('Chegou na última página! Marcar como lido?', 'Sim, terminei', () => finish(id), 'Ainda não'); return; } touch(it); }
 function setProgress(id, v) { const it = item(id); it.progress = v.trim(); touch(it); }
-function delItem(id) { const it = item(id); confirmSheet(`Excluir “${esc(it.title)}” da sua estante?`, 'Excluir', () => { S.items = S.items.filter(x => x.id !== id); covPut(id, null); save(); render(); toast('Excluído'); }); }
+function delItem(id) { const it = item(id); confirmSheet(`Excluir “${esc(it.title)}” do seu acervo?`, 'Excluir', () => { S.items = S.items.filter(x => x.id !== id); covPut(id, null); save(); render(); toast('Excluído'); }); }
 
 /* ---------- adicionar / editar ---------- */
 let draft = null;
@@ -370,7 +370,7 @@ function saveDraft(isEdit) {
   else { const i = S.items.findIndex(x => x.id === d.id); S.items[i] = d; }
   covPut(d.id, photo || null);
   d.updatedAt = Date.now(); save(); draft = null; closeSheet(); render();
-  toast(isEdit ? 'Salvo ✓' : `${TYPES[d.type].em} Adicionado à estante`);
+  toast(isEdit ? 'Salvo ✓' : `${TYPES[d.type].em} Adicionado ao acervo`);
 }
 function pickPhoto(file, isEdit) {
   if (!file) return;
@@ -446,13 +446,13 @@ function vAjustes() {
   <div class="card"><h3>Seu nome</h3><input type="text" value="${esc(S.name)}" placeholder="Como quer ser chamada?" onchange="S.name=this.value.trim();save()"></div>
   <div class="card"><h3>💾 Backup</h3><div class="small muted">Tudo fica salvo só neste celular. De vez em quando, exporte um backup e salve no iCloud Drive (inclui as fotos das capas).</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
-    <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtD(S.lastBackup) : 'nunca'} · ${S.items.length} itens na estante</div></div>
-  <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODA a sua estante? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{S={version:1,name:S.name,items:[],createdAt:today()};Object.keys(COV).forEach(k=>covPut(k,null));save();go('inicio')})">Apagar tudo</button></div>
-  <p class="muted tiny" style="text-align:center">Estante · versão 2.0 · funciona offline</p>`;
+    <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtD(S.lastBackup) : 'nunca'} · ${S.items.length} itens no acervo</div></div>
+  <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODO o seu acervo? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{S={version:1,name:S.name,items:[],createdAt:today()};Object.keys(COV).forEach(k=>covPut(k,null));save();go('inicio')})">Apagar tudo</button></div>
+  <p class="muted tiny" style="text-align:center">Acervo · versão 2.1 · funciona offline</p>`;
 }
 async function backup() {
   S.lastBackup = today(); save();
-  const data = JSON.stringify({ ...S, covers: COV }), name = `estante-backup-${today()}.json`;
+  const data = JSON.stringify({ ...S, covers: COV }), name = `acervo-backup-${today()}.json`;
   const blob = new Blob([data], { type: 'application/json' });
   try { const f = new File([blob], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); render(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
@@ -463,7 +463,7 @@ function restore(f) {
   r.onload = () => {
     try {
       const d = JSON.parse(r.result); if (!Array.isArray(d.items)) throw 0;
-      confirmSheet(`Substituir sua estante pelo backup (${d.items.length} itens)?`, 'Importar', () => {
+      confirmSheet(`Substituir seu acervo pelo backup (${d.items.length} itens)?`, 'Importar', () => {
         const cv = d.covers || {}; delete d.covers;
         Object.keys(COV).forEach(k => covPut(k, null)); Object.entries(cv).forEach(([k, v]) => covPut(k, v));
         S = d; save(); go('inicio'); toast('Backup importado ✓');
