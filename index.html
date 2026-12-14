@@ -213,6 +213,25 @@ function coverHtml(it, w) {
 function tileHtml(it, sub) {
   return `<div class="tile" onclick="openItem('${it.id}')">${coverHtml(it)}<div class="t">${esc(it.title)}</div><div class="s">${sub ?? (it.rating ? starsHtml(it.rating) : esc(it.creator || TYPES[it.type].l))}</div></div>`;
 }
+/* Cada item guarda as vezes anteriores em it.views = [{start, end}].
+   A vez atual continua em startedAt/finishedAt (itens antigos funcionam igual). */
+function allViews(it) {
+  const v = (it.views || []).map((x, i) => ({ ...x, idx: i }));
+  if (it.startedAt || it.finishedAt || it.status === 'andamento' || it.status === 'concluido')
+    v.push({ start: it.startedAt || null, end: it.status === 'concluido' ? it.finishedAt || null : null, current: true, st: it.status });
+  return v;
+}
+// Todas as vezes que algo foi terminado (cada releitura/reassistida conta).
+function completions() {
+  const out = [];
+  S.items.forEach(it => {
+    (it.views || []).forEach((v, i) => { if (v.end) out.push({ it, date: v.end, n: i + 1 }); });
+    if (it.status === 'concluido' && it.finishedAt) out.push({ it, date: it.finishedAt, n: (it.views || []).length + 1 });
+  });
+  return out;
+}
+const vezes = n => `${n}ª vez`;
+const reLabel = t => t === 'livro' ? 'Reler' : 'Reassistir';
 function progressText(it) {
   if (it.type === 'livro' && it.pages && it.page) return `pág. ${it.page} de ${it.pages}`;
   if (it.progress) return it.progress;
@@ -224,6 +243,7 @@ const ICONS = {
   inicio: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   estante: '<path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3.2 14.5-3.8 1z" transform="translate(-1 0)"/>',
   resumo: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  lista: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
@@ -233,8 +253,8 @@ function go(t) { tab = t; render(); window.scrollTo(0, 0); }
 function render() {
   const b = (id, l) => `<button class="${tab === id ? 'on' : ''}" onclick="go('${id}')">${svg(id)}${l}</button>`;
   document.getElementById('nav').innerHTML = b('inicio', 'Início') + b('estante', 'Estante') +
-    `<button class="add" onclick="editItem()" aria-label="Adicionar"><span>+</span></button>` + b('resumo', 'Resumo') + b('ajustes', 'Ajustes');
-  document.getElementById('app').innerHTML = ({ inicio: vInicio, estante: vEstante, resumo: vResumo, ajustes: vAjustes }[tab] || vInicio)();
+    `<button class="add" onclick="editItem()" aria-label="Adicionar"><span>+</span></button>` + b('lista', 'Quero ver/ler') + b('resumo', 'Resumo');
+  document.getElementById('app').innerHTML = ({ inicio: vInicio, estante: vEstante, lista: vLista, resumo: vResumo, ajustes: vAjustes }[tab] || vInicio)();
 }
 function hello() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
 
@@ -243,20 +263,22 @@ function vInicio() {
   const want = S.items.filter(x => x.status === 'quero').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const done = S.items.filter(x => x.status === 'concluido').sort((a, b) => (b.finishedAt || '').localeCompare(a.finishedAt || '')).slice(0, 6);
   const y = String(new Date().getFullYear());
-  const cnt = t => S.items.filter(x => x.type === t && x.status === 'concluido' && (x.finishedAt || '').startsWith(y)).length;
-  if (!S.items.length) return `<h1>${hello()}${S.name ? ', ' + esc(S.name) : ''}!</h1>
+  const comp = completions().filter(c => c.date.startsWith(y));
+  const cnt = t => comp.filter(c => c.it.type === t).length;
+  const gear = `<button class="btn ghost" onclick="go('ajustes')" aria-label="Ajustes" style="padding:6px">${svg('ajustes').replace('<svg', '<svg width="26" height="26"')}</button>`;
+  if (!S.items.length) return `<div class="row between"><h1>${hello()}${S.name ? ', ' + esc(S.name) : ''}!</h1>${gear}</div>
     <div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:46px">🍿📚</div><h2 style="margin-top:8px">Seu acervo está vazio</h2>
     <p class="muted">Aqui é só pra guardar o que você assiste e lê: sem metas, sem cobrança. Comece pelo que você viu ou leu recentemente.</p>
     <button class="btn wide" onclick="editItem()">+ Adicionar o primeiro</button></div>`;
-  return `<div class="muted small">${fmtD(today())}</div><h1>${hello()}${S.name ? ', ' + esc(S.name) : ''}!</h1>
+  return `<div class="row between" style="align-items:flex-end"><div><div class="muted small">${fmtD(today())}</div><h1>${hello()}${S.name ? ', ' + esc(S.name) : ''}!</h1></div>${gear}</div>
     <div class="row" style="margin-top:12px">${['filme', 'serie', 'livro'].map(t => `<div class="stat"><div class="v">${cnt(t)}</div><div class="l">${TYPES[t].em} ${TYPES[t].pl.toLowerCase()} em ${y}</div></div>`).join('')}</div>
     <h2>Agora</h2>
-    ${now.length ? `<div class="hscroll">${now.map(it => `<div class="tile" onclick="openItem('${it.id}')">${coverHtml(it)}<div class="t">${esc(it.title)}</div><div class="s">${esc(progressText(it))}</div>
+    ${now.length ? `<div class="hscroll">${now.map(it => `<div class="tile" onclick="openItem('${it.id}')">${coverHtml(it)}<div class="t">${esc(it.title)}</div><div class="s">${(it.views || []).length ? '🔁 ' : ''}${esc(progressText(it))}</div>
       ${it.type === 'livro' && it.pages && it.page ? `<div class="pbar"><span style="width:${Math.min(100, it.page / it.pages * 100)}%"></span></div>` : ''}
       <button class="btn sm sec wide" style="margin-top:6px" onclick="event.stopPropagation();finish('${it.id}')">Terminei ✓</button></div>`).join('')}</div>`
       : `<div class="card muted small">Nada em andamento. Quando começar algo, marque como “${stLabel('andamento', 'livro')}” ou “${stLabel('andamento', 'filme')}”.</div>`}
-    ${done.length ? `<h2>Terminados recentemente</h2><div class="card" style="padding:4px 14px"><ul class="list">${done.map(it => `<li onclick="openItem('${it.id}')">${coverHtml(it)}<div class="grow"><div style="font-weight:600">${esc(it.title)}</div><div class="small muted">${TYPES[it.type].em} ${esc(it.creator || TYPES[it.type].l)}${it.finishedAt ? ' · ' + fmtD(it.finishedAt) : ''}</div>${starsHtml(it.rating)}</div></li>`).join('')}</ul></div>` : ''}
-    ${want.length ? `<h2>Na sua lista</h2><div class="hscroll">${want.slice(0, 12).map(it => tileHtml(it, esc(stLabel('quero', it.type)))).join('')}</div>` : ''}`;
+    ${done.length ? `<h2>Terminados recentemente</h2><div class="card" style="padding:4px 14px"><ul class="list">${done.map(it => `<li onclick="openItem('${it.id}')">${coverHtml(it)}<div class="grow"><div style="font-weight:600">${esc(it.title)}</div><div class="small muted">${TYPES[it.type].em} ${esc(it.creator || TYPES[it.type].l)}${it.finishedAt ? ' · ' + fmtD(it.finishedAt) : ''}${(it.views || []).length ? ' · 🔁 ' + vezes(it.views.length + 1) : ''}</div>${starsHtml(it.rating)}</div></li>`).join('')}</ul></div>` : ''}
+    ${want.length ? `<div class="row between"><h2>Na sua lista</h2><button class="btn ghost sm" onclick="go('lista')">Ver tudo ›</button></div><div class="hscroll">${want.slice(0, 12).map(it => tileHtml(it, esc(stLabel('quero', it.type)))).join('')}</div>` : ''}`;
 }
 
 function filtered() {
@@ -278,6 +300,29 @@ function vEstante() {
   ${l.length ? `<div class="grid">${l.map(it => tileHtml(it)).join('')}</div>` : `<div class="empty">${S.items.length ? 'Nada encontrado com esses filtros.' : 'Seu acervo está vazio. Toque no + para adicionar.'}</div>`}`;
 }
 
+/* ---------- quero ver / quero ler ---------- */
+function quickStatus(id, s) {
+  const it = item(id); it.status = s;
+  if (s === 'andamento' && !it.startedAt) it.startedAt = today();
+  touch(it); toast(`${it.type === 'livro' ? '📖 Boa leitura!' : '🍿 Bom filme!'} Agora está em “Início › Agora”.`);
+}
+function vLista() {
+  ui.lista = ui.lista || 'tela';
+  const books = ui.lista === 'livro';
+  const all = S.items.filter(x => x.status === 'quero');
+  const l = all.filter(x => books ? x.type === 'livro' : x.type !== 'livro').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const nT = all.filter(x => x.type !== 'livro').length, nL = all.filter(x => x.type === 'livro').length;
+  return `<h1>${books ? 'Quero ler' : 'Quero assistir'}</h1>
+  <div class="seg" style="margin:10px 0"><button class="${!books ? 'on' : ''}" onclick="ui.lista='tela';render()">🎬 Filmes e séries (${nT})</button><button class="${books ? 'on' : ''}" onclick="ui.lista='livro';render()">📖 Livros (${nL})</button></div>
+  <button class="btn sec wide" onclick="editItem(null,{type:'${books ? 'livro' : 'filme'}',status:'quero'})">+ Adicionar ${books ? 'livro' : 'filme ou série'} à lista</button>
+  ${l.length ? `<div class="card" style="padding:4px 14px"><ul class="list">${l.map(it => `<li onclick="openItem('${it.id}')">${coverHtml(it)}
+      <div class="grow"><div style="font-weight:600">${esc(it.title)}</div><div class="small muted">${books ? '' : TYPES[it.type].em + ' '}${esc([it.creator, it.genre].filter(Boolean).join(' · ') || TYPES[it.type].l)}</div>
+      ${(it.views || []).length ? `<div class="tiny muted">🔁 já ${books ? 'leu' : 'viu'} ${it.views.length}x</div>` : ''}
+      <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" onclick="event.stopPropagation();quickStatus('${it.id}','andamento')">${books ? 'Comecei a ler ▶' : 'Comecei ▶'}</button>
+      <button class="btn sm sec" onclick="event.stopPropagation();setStatus('${it.id}','concluido')">${books ? 'Já li ✓' : 'Já vi ✓'}</button></div></div></li>`).join('')}</ul></div>`
+    : `<div class="empty">${books ? 'Nenhum livro na sua lista ainda. 📚' : 'Nenhum filme ou série na sua lista ainda. 🍿'}<br>Quando alguém indicar algo, é só adicionar aqui.</div>`}`;
+}
+
 /* ---------- detalhe ---------- */
 function openItem(id) {
   const it = item(id); if (!it) return;
@@ -291,9 +336,47 @@ function openItem(id) {
     <div class="seg">${STATUS.map(s => `<button class="${it.status === s ? 'on' : ''}" onclick="setStatus('${id}','${s}')">${stLabel(s, it.type)}</button>`).join('')}</div>
     ${it.status === 'andamento' ? progressEditor(it) : ''}
     ${it.status === 'concluido' || it.status === 'abandonei' ? `<label class="f">Sua nota</label><div class="rate">${[1, 2, 3, 4, 5].map(n => `<button class="${(it.rating || 0) >= n ? 'on' : ''}" onclick="setRating('${id}',${n})" aria-label="${n} estrelas">★</button>`).join('')}</div>` : ''}
-    <div class="small muted" style="margin-top:12px">${it.startedAt ? `Começou: ${fmtD(it.startedAt)}<br>` : ''}${it.finishedAt && it.status === 'concluido' ? `Terminou: ${fmtD(it.finishedAt)}` : ''}</div>
+    ${it.status === 'concluido' ? `<button class="btn sec wide" style="margin-top:14px" onclick="rewatch('${id}')">🔁 ${reLabel(it.type)}</button>` : ''}
+    ${historyHtml(it)}
     ${it.notes ? `<label class="f">Suas anotações</label><div style="white-space:pre-wrap">${esc(it.notes)}</div>` : ''}
     <div class="row" style="margin-top:18px"><button class="btn danger" onclick="delItem('${id}')">Excluir</button><span class="grow"></span><button class="btn sec" onclick="closeSheet()">Fechar</button><button class="btn" onclick="editItem('${id}')">Editar</button></div>`);
+}
+function historyHtml(it) {
+  const v = allViews(it); if (!v.length && !(it.views || []).length) return '';
+  const verb = it.type === 'livro' ? 'leu' : 'viu';
+  const line = (x, n) => {
+    const tag = x.current && x.st === 'andamento' ? ` <span class="tag">${stLabel('andamento', it.type)}</span>` : x.current && x.st === 'abandonei' ? ' <span class="tag">Abandonei</span>' : '';
+    const dates = [x.start ? `começou ${fmtD(x.start)}` : '', x.end ? `terminou ${fmtD(x.end)}` : ''].filter(Boolean).join(' · ') || 'sem datas';
+    return `<li class="row" style="cursor:default"><span class="grow"><b>${vezes(n)}</b>${tag}<br><span class="small muted">${dates}</span></span>
+      ${x.current ? `<button class="btn sm ghost" onclick="editItem('${it.id}')">Editar</button>` : `<button class="btn sm ghost" onclick="editView('${it.id}',${x.idx})">Editar</button>`}</li>`;
+  };
+  return `<label class="f">${v.length > 1 ? `Você ${verb} ${v.filter(x => x.end).length} ${v.filter(x => x.end).length === 1 ? 'vez' : 'vezes'}` : 'Histórico'}</label>
+    <div style="background:var(--bg);border-radius:12px;padding:2px 12px"><ul class="list">${v.map((x, i) => line(x, i + 1)).join('')}</ul></div>
+    <button class="btn ghost sm" style="margin-top:4px" onclick="editView('${it.id}',-1)">+ Registrar uma vez anterior</button>`;
+}
+function rewatch(id) {
+  const it = item(id);
+  it.views = it.views || [];
+  it.views.push({ start: it.startedAt || null, end: it.finishedAt || null });
+  it.status = 'andamento'; it.startedAt = today(); it.finishedAt = null; it.page = 0; it.progress = '';
+  touch(it); openItem(id);
+  toast(`🔁 Começando a ${vezes(it.views.length + 1)}!`);
+}
+function sortViews(it) { it.views.sort((a, b) => (a.end || a.start || '').localeCompare(b.end || b.start || '')); }
+function editView(id, idx) {
+  const it = item(id), v = idx >= 0 ? it.views[idx] : { start: '', end: '' };
+  sheet(`<h2 style="margin-top:0">${idx >= 0 ? 'Editar' : 'Registrar'} uma vez anterior</h2>
+    <div class="small muted">${esc(it.title)}${idx < 0 ? ` — para quando você já ${it.type === 'livro' ? 'leu' : 'viu'} antes. Se não lembrar as datas, pode deixar em branco.` : ''}</div>
+    <div class="row"><div class="grow"><label class="f">Começou</label><input type="date" id="vw1" value="${v.start || ''}"></div><div class="grow"><label class="f">Terminou</label><input type="date" id="vw2" value="${v.end || ''}"></div></div>
+    <div class="row" style="margin-top:16px">${idx >= 0 ? `<button class="btn danger" id="vwdel">Apagar</button>` : ''}<span class="grow"></span><button class="btn sec" onclick="openItem('${id}')">Cancelar</button><button class="btn" id="vwok">Salvar</button></div>`);
+  document.getElementById('vwok').onclick = () => {
+    const a = document.getElementById('vw1').value || null, b = document.getElementById('vw2').value || null;
+    if (a && b && b < a) return toast('O término precisa ser depois do começo');
+    it.views = it.views || [];
+    if (idx >= 0) Object.assign(it.views[idx], { start: a, end: b }); else it.views.push({ start: a, end: b });
+    sortViews(it); touch(it); openItem(id); toast('Histórico salvo ✓');
+  };
+  if (idx >= 0) document.getElementById('vwdel').onclick = () => confirmSheet('Apagar esta vez do histórico?', 'Apagar', () => { it.views.splice(idx, 1); touch(it); openItem(id); });
 }
 function progressEditor(it) {
   if (it.type === 'livro') return `<label class="f">Em que página você está?</label><div class="row"><input type="number" inputmode="numeric" min="0" value="${it.page || ''}" placeholder="Página" onchange="setPage('${it.id}',this.value)"><span class="muted small" style="white-space:nowrap">${it.pages ? 'de ' + it.pages : ''}</span></div>`;
@@ -316,9 +399,9 @@ function delItem(id) { const it = item(id); confirmSheet(`Excluir “${esc(it.ti
 
 /* ---------- adicionar / editar ---------- */
 let draft = null;
-function editItem(id) {
+function editItem(id, preset) {
   const it = id ? item(id) : null;
-  draft = it ? { ...it, _photo: COV[it.id] || null } : { type: draft && draft.type || 'filme', status: 'concluido', rating: 0, fav: false, _photo: null };
+  draft = it ? { ...it, _photo: COV[it.id] || null } : { type: 'filme', status: 'concluido', rating: 0, fav: false, _photo: null, ...(preset || {}) };
   drawEdit(!!it);
 }
 function drawEdit(isEdit) {
@@ -410,16 +493,17 @@ function useBook(i) {
 /* ---------- resumo ---------- */
 function vResumo() {
   const Y = String(ui.year);
-  const fin = S.items.filter(x => x.status === 'concluido' && (x.finishedAt || '').startsWith(Y));
-  const rated = fin.filter(x => x.rating);
+  const fin = completions().filter(c => c.date.startsWith(Y)).map(c => ({ ...c.it, finishedAt: c.date, _n: c.n }));
+  const uniq = [...new Map(fin.map(x => [x.id, x])).values()];
+  const rated = uniq.filter(x => x.rating);
   const avg = rated.length ? (rated.reduce((a, x) => a + x.rating, 0) / rated.length) : 0;
   const pages = fin.filter(x => x.type === 'livro').reduce((a, x) => a + (x.pages || 0), 0);
   const per = MES.map((m, i) => { const mm = `${Y}-${pad(i + 1)}`; const f = fin.filter(x => x.finishedAt.startsWith(mm)); return { i, filme: f.filter(x => x.type === 'filme').length, serie: f.filter(x => x.type === 'serie').length, livro: f.filter(x => x.type === 'livro').length }; });
   const mx = Math.max(3, ...per.map(p => p.filme + p.serie + p.livro));
   const count = key => { const m = {}; fin.forEach(x => { const k = (x[key] || '').trim(); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 5); };
   const gen = count('genre'), cr = count('creator');
-  const top = [...fin].filter(x => x.rating).sort((a, b) => b.rating - a.rating || (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 6);
-  const years = [...new Set([new Date().getFullYear(), ...S.items.filter(x => x.finishedAt).map(x => +x.finishedAt.slice(0, 4))])].sort((a, b) => b - a);
+  const top = [...uniq].filter(x => x.rating).sort((a, b) => b.rating - a.rating || (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 6);
+  const years = [...new Set([new Date().getFullYear(), ...completions().map(c => +c.date.slice(0, 4))])].sort((a, b) => b - a);
   const hbars = rows => { const m = Math.max(1, ...rows.map(r => r[1])); return rows.map(([k, v]) => `<div class="hbar"><span class="nm">${esc(k)}</span><span class="tr"><span style="width:${v / m * 100}%"></span></span><span class="vl">${v}</span></div>`).join(''); };
   return `<div class="row between"><h1>Resumo</h1><select style="width:auto" onchange="ui.year=+this.value;ui.sel=null;render()">${years.map(y => `<option ${y === ui.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
   <div class="row" style="margin-top:10px">${['filme', 'serie', 'livro'].map(t => `<div class="stat"><div class="v">${fin.filter(x => x.type === t).length}</div><div class="l">${TYPES[t].em} ${TYPES[t].pl.toLowerCase()}</div></div>`).join('')}</div>
@@ -435,20 +519,20 @@ function vResumo() {
   ${cr.length ? `<div class="card"><h3>Autores e diretores que mais apareceram</h3>${hbars(cr)}</div>` : ''}`;
 }
 function tipM(i) {
-  const mm = `${ui.year}-${pad(i + 1)}`, f = S.items.filter(x => x.status === 'concluido' && (x.finishedAt || '').startsWith(mm));
+  const mm = `${ui.year}-${pad(i + 1)}`, f = completions().filter(c => c.date.startsWith(mm)).map(c => ({ ...c.it, _n: c.n }));
   const M = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][i];
-  return `<b>${M}</b>: ${f.length ? f.map(x => `${TYPES[x.type].em} ${esc(x.title)}${x.rating ? ' (' + x.rating + '★)' : ''}`).join(' · ') : 'nada terminado'}`;
+  return `<b>${M}</b>: ${f.length ? f.map(x => `${TYPES[x.type].em} ${esc(x.title)}${x._n > 1 ? ' 🔁' : ''}${x.rating ? ' (' + x.rating + '★)' : ''}`).join(' · ') : 'nada terminado'}`;
 }
 
 /* ---------- ajustes ---------- */
 function vAjustes() {
-  return `<h1>Ajustes</h1>
+  return `<button class="btn ghost" onclick="go('inicio')">‹ Voltar</button><h1>Ajustes</h1>
   <div class="card"><h3>Seu nome</h3><input type="text" value="${esc(S.name)}" placeholder="Como quer ser chamada?" onchange="S.name=this.value.trim();save()"></div>
   <div class="card"><h3>💾 Backup</h3><div class="small muted">Tudo fica salvo só neste celular. De vez em quando, exporte um backup e salve no iCloud Drive (inclui as fotos das capas).</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="backup()">Exportar backup</button><label class="btn sm sec">Importar backup<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></label></div>
     <div class="tiny muted" style="margin-top:6px">Último backup: ${S.lastBackup ? fmtD(S.lastBackup) : 'nunca'} · ${S.items.length} itens no acervo</div></div>
   <div class="card"><h3>Zona de perigo</h3><button class="btn sm danger" onclick="confirmSheet('Apagar TODO o seu acervo? Isso não pode ser desfeito. Faça um backup antes.','Apagar tudo',()=>{S={version:1,name:S.name,items:[],createdAt:today()};Object.keys(COV).forEach(k=>covPut(k,null));save();go('inicio')})">Apagar tudo</button></div>
-  <p class="muted tiny" style="text-align:center">Acervo · versão 2.1 · funciona offline</p>`;
+  <p class="muted tiny" style="text-align:center">Acervo · versão 2.2 · funciona offline</p>`;
 }
 async function backup() {
   S.lastBackup = today(); save();
